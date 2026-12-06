@@ -42,30 +42,24 @@ public class DisplayEntityProperties {
     public DisplayEntityProperties(ConfigurationSection configSection) {
         String itemID = configSection.getParent().getParent().getParent().getName();
         //glowColor = Utils.toColor(configSection.getString("glow_color", ""));
-        viewRange = configSection.getInt("view_range");
-        interpolationDuration = configSection.getInt("interpolation_duration");
-        interpolationDelay = configSection.getInt("interpolation_delay");
-        shadowStrength = (float) configSection.getDouble("shadow_strength");
-        shadowRadius = (float) configSection.getDouble("shadow_radius");
-        displayWidth = (float) configSection.getDouble("displayWidth", 0);
-        displayHeight = (float) configSection.getDouble("displayHeight", 0);
+        viewRange = nonNegativeInt(configSection, "view_range", itemID);
+        interpolationDuration = nonNegativeInt(configSection, "interpolation_duration", itemID);
+        interpolationDelay = nonNegativeInt(configSection, "interpolation_delay", itemID);
+        shadowStrength = boundedFloat(configSection, "shadow_strength", 0f, 1f, itemID);
+        shadowRadius = nonNegativeFloat(configSection, "shadow_radius", itemID);
+        displayWidth = nonNegativeFloatValue(configSection, "displayWidth", itemID, 0f);
+        displayHeight = nonNegativeFloatValue(configSection, "displayHeight", itemID, 0f);
         if (configSection.isConfigurationSection("scale"))
-            scale = new Vector3f((float) configSection.getDouble("scale.x", 1.0),
-                    (float) configSection.getDouble("scale.y", 1.0),
-                    (float) configSection.getDouble("scale.z", 1.0));
+            scale = new Vector3f(finiteFloat(configSection, "scale.x", 1f, itemID),
+                    finiteFloat(configSection, "scale.y", 1f, itemID),
+                    finiteFloat(configSection, "scale.z", 1f, itemID));
         else scale = null;
 
         if (configSection.isConfigurationSection("translation"))
-            translation = new Vector3f((float) configSection.getDouble("translation.x", 0.0),
-                    (float) configSection.getDouble("translation.y", 0.0),
-                    (float) configSection.getDouble("translation.z", 0.0));
+            translation = new Vector3f(finiteFloat(configSection, "translation.x", 0f, itemID),
+                    finiteFloat(configSection, "translation.y", 0f, itemID),
+                    finiteFloat(configSection, "translation.z", 0f, itemID));
         else translation = null;
-
-        if (viewRange == 0) viewRange = null;
-        if (interpolationDuration == 0) interpolationDuration = null;
-        if (interpolationDelay == 0) interpolationDelay = null;
-        if (shadowStrength == 0f) shadowStrength = null;
-        if (shadowRadius == 0f) shadowRadius = null;
 
         try {
             displayTransform = ItemDisplay.ItemDisplayTransform.valueOf(configSection.getString("display_transform", ItemDisplay.ItemDisplayTransform.NONE.name()));
@@ -86,10 +80,70 @@ public class DisplayEntityProperties {
         }
 
         ConfigurationSection brightnessSection = configSection.getConfigurationSection("brightness");
-        if (brightnessSection != null)
-            brightness = new Display.Brightness(brightnessSection.getInt("block_light", 0), brightnessSection.getInt("sky_light", 0));
-        else brightness = null;
+        if (brightnessSection != null) {
+            int blockLight = brightnessSection.getInt("block_light", 0);
+            int skyLight = brightnessSection.getInt("sky_light", 0);
+            if (blockLight >= 0 && blockLight <= 15 && skyLight >= 0 && skyLight <= 15) {
+                brightness = new Display.Brightness(blockLight, skyLight);
+            } else {
+                Logs.logError("Furniture brightness values must be between 0 and 15 for: <gold>" + itemID);
+                brightness = null;
+            }
+        } else brightness = null;
 
+    }
+
+    private static Integer nonNegativeInt(ConfigurationSection section, String path, String itemID) {
+        int value = section.getInt(path);
+        if (value < 0) {
+            Logs.logError("Ignoring negative furniture property '" + path + "' for: <gold>" + itemID);
+            return null;
+        }
+        return value == 0 ? null : value;
+    }
+
+    private static float finiteFloat(ConfigurationSection section, String path, float fallback, String itemID) {
+        double value = section.getDouble(path, fallback);
+        float converted = (float) value;
+        if (!Double.isFinite(value) || !Float.isFinite(converted)) {
+            Logs.logError("Invalid non-finite furniture property '" + path + "' for: <gold>" + itemID);
+            return fallback;
+        }
+        return converted;
+    }
+
+    private static float nonNegativeFloatValue(ConfigurationSection section, String path, String itemID, float fallback) {
+        double value = section.getDouble(path, fallback);
+        float converted = (float) value;
+        if (!Double.isFinite(value) || !Float.isFinite(converted) || converted < 0f) {
+            Logs.logError("Invalid furniture property '" + path + "' for: <gold>" + itemID + ". Using " + fallback);
+            return fallback;
+        }
+        return converted;
+    }
+
+    private static Float nonNegativeFloat(ConfigurationSection section, String path, String itemID) {
+        return nonNegativeFloat(section, path, itemID, 0f);
+    }
+
+    private static Float nonNegativeFloat(ConfigurationSection section, String path, String itemID, float fallback) {
+        double value = section.getDouble(path, fallback);
+        float converted = (float) value;
+        if (!Double.isFinite(value) || !Float.isFinite(converted) || converted < 0f) {
+            Logs.logError("Invalid furniture property '" + path + "' for: <gold>" + itemID + ". Using " + fallback);
+            return fallback == 0f ? null : fallback;
+        }
+        return converted == 0f ? null : converted;
+    }
+
+    private static Float boundedFloat(ConfigurationSection section, String path, float minimum, float maximum, String itemID) {
+        double value = section.getDouble(path);
+        float converted = (float) value;
+        if (!Double.isFinite(value) || !Float.isFinite(converted) || converted < minimum || converted > maximum) {
+            Logs.logError("Furniture property '" + path + "' must be between " + minimum + " and " + maximum + " for: <gold>" + itemID);
+            return null;
+        }
+        return converted == 0f ? null : converted;
     }
 
     //public boolean hasGlowColor() { return glowColor != null; }
