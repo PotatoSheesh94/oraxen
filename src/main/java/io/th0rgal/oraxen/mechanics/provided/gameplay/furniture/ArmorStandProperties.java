@@ -28,27 +28,41 @@ public class ArmorStandProperties {
         ConfigurationSection translationSection = configSection.getConfigurationSection("translation");
         if (translationSection == null) translationSection = configSection.getConfigurationSection("offset");
         if (translationSection != null) {
-            this.translation = new Vector(
-                    translationSection.getDouble("x", 0.0),
-                    translationSection.getDouble("y", 0.0),
-                    translationSection.getDouble("z", 0.0)
-            );
+            double x = translationSection.getDouble("x", 0.0);
+            double y = translationSection.getDouble("y", 0.0);
+            double z = translationSection.getDouble("z", 0.0);
+            if (finite(x) && finite(y) && finite(z)) {
+                this.translation = new Vector(x, y, z);
+            } else {
+                org.bukkit.Bukkit.getLogger().warning("Ignoring non-finite armor-stand furniture translation.");
+                this.translation = null;
+            }
         } else {
             this.translation = null;
         }
         // Accept either scalar scale (scale: 0.5) or vector scale ({x,y,z}).
         if (configSection.isDouble("scale") || configSection.isInt("scale")) {
             double uniformScale = configSection.getDouble("scale");
-            this.scale = new Vector(uniformScale, uniformScale, uniformScale);
+            this.scale = validScale(uniformScale, uniformScale, uniformScale);
         } else if (configSection.isConfigurationSection("scale")) {
-            this.scale = new Vector(
-                    configSection.getDouble("scale.x", 1.0),
+            this.scale = validScale(configSection.getDouble("scale.x", 1.0),
                     configSection.getDouble("scale.y", 1.0),
-                    configSection.getDouble("scale.z", 1.0)
-            );
+                    configSection.getDouble("scale.z", 1.0));
         } else {
             this.scale = null;
         }
+    }
+
+    private static boolean finite(double value) {
+        return Double.isFinite(value);
+    }
+
+    private static Vector validScale(double x, double y, double z) {
+        if (!finite(x) || !finite(y) || !finite(z) || x <= 0 || y <= 0 || z <= 0) {
+            org.bukkit.Bukkit.getLogger().warning("Ignoring invalid armor-stand furniture scale. Scale components must be finite and greater than zero.");
+            return null;
+        }
+        return new Vector(x, y, z);
     }
 
     public boolean hasTranslation() {
