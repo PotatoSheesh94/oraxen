@@ -1,6 +1,5 @@
 package io.th0rgal.oraxen.mechanics;
 
-import io.th0rgal.oraxen.mechanics.provided.gameplay.furniture.FurnitureShulkerEntities;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.ItemDisplay;
@@ -57,15 +56,20 @@ class FurnitureShulkerChunkBoundaryTest extends MechanicTestSupport {
         return shulker;
     }
 
+    private static Class<?> listenerType() throws ClassNotFoundException {
+        return Class.forName(
+                "io.th0rgal.oraxen.mechanics.provided.gameplay.furniture.FurnitureShulkerEntities");
+    }
+
     private static Location hitboxLocation(Location root, double x, double y, double z) throws Exception {
-        Method method = FurnitureShulkerEntities.class.getDeclaredMethod(
+        Method method = listenerType().getDeclaredMethod(
                 "hitboxLocation", Location.class, org.bukkit.util.Vector.class, float.class);
         method.setAccessible(true);
         return (Location) method.invoke(null, root, new org.bukkit.util.Vector(x, y, z), 0.0f);
     }
 
     private static Object newListener() throws Exception {
-        var constructor = FurnitureShulkerEntities.class.getDeclaredConstructor();
+        var constructor = listenerType().getDeclaredConstructor();
         constructor.setAccessible(true);
         return constructor.newInstance();
     }
