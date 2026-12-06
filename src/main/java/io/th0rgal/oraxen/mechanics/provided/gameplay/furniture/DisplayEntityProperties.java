@@ -47,8 +47,8 @@ public class DisplayEntityProperties {
         interpolationDelay = nonNegativeInt(configSection, "interpolation_delay", itemID);
         shadowStrength = boundedFloat(configSection, "shadow_strength", 0f, 1f, itemID);
         shadowRadius = nonNegativeFloat(configSection, "shadow_radius", itemID);
-        displayWidth = nonNegativeFloat(configSection, "displayWidth", itemID, 0f);
-        displayHeight = nonNegativeFloat(configSection, "displayHeight", itemID, 0f);
+        displayWidth = nonNegativeFloatValue(configSection, "displayWidth", itemID, 0f);
+        displayHeight = nonNegativeFloatValue(configSection, "displayHeight", itemID, 0f);
         if (configSection.isConfigurationSection("scale"))
             scale = new Vector3f(finiteFloat(configSection, "scale.x", 1f, itemID),
                     finiteFloat(configSection, "scale.y", 1f, itemID),
@@ -106,6 +106,16 @@ public class DisplayEntityProperties {
         float converted = (float) value;
         if (!Double.isFinite(value) || !Float.isFinite(converted)) {
             Logs.logError("Invalid non-finite furniture property '" + path + "' for: <gold>" + itemID);
+            return fallback;
+        }
+        return converted;
+    }
+
+    private static float nonNegativeFloatValue(ConfigurationSection section, String path, String itemID, float fallback) {
+        double value = section.getDouble(path, fallback);
+        float converted = (float) value;
+        if (!Double.isFinite(value) || !Float.isFinite(converted) || converted < 0f) {
+            Logs.logError("Invalid furniture property '" + path + "' for: <gold>" + itemID + ". Using " + fallback);
             return fallback;
         }
         return converted;
