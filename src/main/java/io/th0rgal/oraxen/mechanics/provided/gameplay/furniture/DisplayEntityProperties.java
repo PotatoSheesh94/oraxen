@@ -61,12 +61,6 @@ public class DisplayEntityProperties {
                     finiteFloat(configSection, "translation.z", 0f, itemID));
         else translation = null;
 
-        if (viewRange == 0) viewRange = null;
-        if (interpolationDuration == 0) interpolationDuration = null;
-        if (interpolationDelay == 0) interpolationDelay = null;
-        if (shadowStrength == 0f) shadowStrength = null;
-        if (shadowRadius == 0f) shadowRadius = null;
-
         try {
             displayTransform = ItemDisplay.ItemDisplayTransform.valueOf(configSection.getString("display_transform", ItemDisplay.ItemDisplayTransform.NONE.name()));
         } catch (IllegalArgumentException e) {
