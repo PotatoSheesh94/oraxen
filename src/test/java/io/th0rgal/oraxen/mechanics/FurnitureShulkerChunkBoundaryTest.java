@@ -1,12 +1,15 @@
 package io.th0rgal.oraxen.mechanics;
 
 import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Shulker;
 import org.bukkit.event.world.EntitiesLoadEvent;
+import org.bukkit.persistence.PersistentDataContainer;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.List;
 
@@ -34,7 +37,14 @@ class FurnitureShulkerChunkBoundaryTest extends MechanicTestSupport {
 
     @Test
     void multipleHitboxesInOneVehiclePreventAccidentalVehicleRemovalOnChunkLoad() throws Exception {
+        Class<?> listenerClass = listenerType();
+        NamespacedKey vehicleKey = staticKey(listenerClass, "SHULKER_VEHICLE_KEY");
+
         ItemDisplay vehicle = mock(ItemDisplay.class);
+        PersistentDataContainer vehicleData = mock(PersistentDataContainer.class);
+        when(vehicle.getPersistentDataContainer()).thenReturn(vehicleData);
+        when(vehicleData.has(vehicleKey)).thenReturn(true);
+
         Shulker firstHitbox = hitbox();
         Shulker secondHitbox = hitbox();
         when(vehicle.getPassengers()).thenReturn(List.of(firstHitbox, secondHitbox));
@@ -42,7 +52,7 @@ class FurnitureShulkerChunkBoundaryTest extends MechanicTestSupport {
         EntitiesLoadEvent event = mock(EntitiesLoadEvent.class);
         when(event.getEntities()).thenReturn(List.of(vehicle));
 
-        Object listener = newListener();
+        Object listener = newListener(listenerClass);
         invoke(listener, "onEntitiesLoad", EntitiesLoadEvent.class, event);
 
         verify(vehicle, never()).remove();
@@ -50,15 +60,20 @@ class FurnitureShulkerChunkBoundaryTest extends MechanicTestSupport {
 
     private static Shulker hitbox() {
         Shulker shulker = mock(Shulker.class);
-        var data = mock(org.bukkit.persistence.PersistentDataContainer.class);
+        PersistentDataContainer data = mock(PersistentDataContainer.class);
         when(shulker.getPersistentDataContainer()).thenReturn(data);
-        when(data.has(any())).thenReturn(true);
         return shulker;
     }
 
     private static Class<?> listenerType() throws ClassNotFoundException {
         return Class.forName(
                 "io.th0rgal.oraxen.mechanics.provided.gameplay.furniture.FurnitureShulkerEntities");
+    }
+
+    private static NamespacedKey staticKey(Class<?> type, String name) throws Exception {
+        Field field = type.getDeclaredField(name);
+        field.setAccessible(true);
+        return (NamespacedKey) field.get(null);
     }
 
     private static Location hitboxLocation(Location root, double x, double y, double z) throws Exception {
@@ -68,8 +83,8 @@ class FurnitureShulkerChunkBoundaryTest extends MechanicTestSupport {
         return (Location) method.invoke(null, root, new org.bukkit.util.Vector(x, y, z), 0.0f);
     }
 
-    private static Object newListener() throws Exception {
-        var constructor = listenerType().getDeclaredConstructor();
+    private static Object newListener(Class<?> type) throws Exception {
+        var constructor = type.getDeclaredConstructor();
         constructor.setAccessible(true);
         return constructor.newInstance();
     }
