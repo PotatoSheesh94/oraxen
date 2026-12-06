@@ -39,14 +39,15 @@ class FurnitureShulkerChunkBoundaryTest extends MechanicTestSupport {
     void multipleHitboxesInOneVehiclePreventAccidentalVehicleRemovalOnChunkLoad() throws Exception {
         Class<?> listenerClass = listenerType();
         NamespacedKey vehicleKey = staticKey(listenerClass, "SHULKER_VEHICLE_KEY");
+        NamespacedKey hitboxKey = staticKey(listenerClass, "SHULKER_OFFSET_KEY");
 
         ItemDisplay vehicle = mock(ItemDisplay.class);
         PersistentDataContainer vehicleData = mock(PersistentDataContainer.class);
         when(vehicle.getPersistentDataContainer()).thenReturn(vehicleData);
         when(vehicleData.has(vehicleKey)).thenReturn(true);
 
-        Shulker firstHitbox = hitbox();
-        Shulker secondHitbox = hitbox();
+        Shulker firstHitbox = hitbox(hitboxKey);
+        Shulker secondHitbox = hitbox(hitboxKey);
         when(vehicle.getPassengers()).thenReturn(List.of(firstHitbox, secondHitbox));
 
         EntitiesLoadEvent event = mock(EntitiesLoadEvent.class);
@@ -58,10 +59,11 @@ class FurnitureShulkerChunkBoundaryTest extends MechanicTestSupport {
         verify(vehicle, never()).remove();
     }
 
-    private static Shulker hitbox() {
+    private static Shulker hitbox(NamespacedKey hitboxKey) {
         Shulker shulker = mock(Shulker.class);
         PersistentDataContainer data = mock(PersistentDataContainer.class);
         when(shulker.getPersistentDataContainer()).thenReturn(data);
+        when(data.has(hitboxKey)).thenReturn(true);
         return shulker;
     }
 
