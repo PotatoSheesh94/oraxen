@@ -1,4 +1,4 @@
-name: CI
+name: Build compiled Oraxen JAR
 
 on:
   push:
@@ -9,8 +9,8 @@ permissions:
   contents: read
 
 jobs:
-  compile:
-    name: Compile plugin
+  build:
+    name: Build and test Oraxen
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -32,29 +32,18 @@ jobs:
       - name: Grant execute permission for Gradle wrapper
         run: chmod +x gradlew
 
-      - name: Compile plugin
-        run: ./gradlew compileJava :nms:java21:compileJava :nms:java25:compileJava --parallel --build-cache
+      # Follow the official Oraxen compiling guide: ./gradlew build.
+      # The root build task also depends on shadowJar, which creates the
+      # complete runnable plugin JAR (without the -plain classifier).
+      - name: Build and run tests
+        run: ./gradlew build --no-daemon --parallel --build-cache
 
-  test:
-    name: Run tests
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Java 21
-        uses: actions/setup-java@v4
+      - name: Upload compiled Oraxen JAR
+        uses: actions/upload-artifact@v4
         with:
-          distribution: temurin
-          java-version: '21'
-
-      - name: Set up Gradle cache
-        uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-read-only: false
-
-      - name: Grant execute permission for Gradle wrapper
-        run: chmod +x gradlew
-
-      - name: Run tests
-        run: ./gradlew test --build-cache
+          name: oraxen-compiled-jar
+          path: |
+            build/libs/oraxen-*.jar
+            !build/libs/*-plain.jar
+          if-no-files-found: error
+          retention-days: 7
