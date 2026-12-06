@@ -272,6 +272,38 @@ class FurnitureMechanicTest extends MechanicTestSupport {
         assertFalse(mechanic.getDisplayEntityProperties().hasBrightness());
     }
 
+
+    @Test
+    void replacesInvalidDisplayPropertiesWithSafeDefaults() {
+        ConfigurationSection section = mechanicSection("furniture", "type", "DISPLAY_ENTITY");
+        section.set("properties.scale.x", Double.NaN);
+        section.set("properties.translation.y", Double.POSITIVE_INFINITY);
+        section.set("properties.displayWidth", Double.NEGATIVE_INFINITY);
+        section.set("properties.shadow_strength", 2.0);
+        section.set("properties.interpolation_duration", -1);
+        FurnitureMechanic mechanic = new FurnitureMechanic(mechanicFactory(), section);
+
+        assertEquals(1.0f, mechanic.getDisplayEntityProperties().getScale().x());
+        assertEquals(0.0f, mechanic.getDisplayEntityProperties().getTranslation().y());
+        assertEquals(0.0f, mechanic.getDisplayEntityProperties().getDisplayWidth());
+        assertFalse(mechanic.getDisplayEntityProperties().hasShadowStrength());
+        assertFalse(mechanic.getDisplayEntityProperties().hasInterpolationDuration());
+    }
+
+    @Test
+    void ignoresInvalidArmorStandOffsetsAndScales() throws Exception {
+        ConfigurationSection section = mechanicSection("furniture", "type", "ARMOR_STAND");
+        section.set("properties.translation.x", Double.NaN);
+        section.set("properties.scale.x", 0.0);
+        FurnitureMechanic mechanic = new FurnitureMechanic(mechanicFactory(), section);
+
+        var field = FurnitureMechanic.class.getDeclaredField("armorStandProperties");
+        field.setAccessible(true);
+        ArmorStandProperties properties = (ArmorStandProperties) field.get(mechanic);
+        assertFalse(properties.hasTranslation());
+        assertFalse(properties.hasScale());
+    }
+
     @Test
     void runsConfiguredFurnitureEventsForMatchingClick() {
         FurnitureMechanic mechanic = new FurnitureMechanic(mechanicFactory(), mechanicSection("furniture",
