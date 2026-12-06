@@ -428,6 +428,11 @@ public class FurnitureMechanic extends Mechanic {
             double offsetY = Double.parseDouble(offsetParts[1]);
             double offsetZ = Double.parseDouble(offsetParts[2]);
             Float yaw = parts.length == 2 ? Float.parseFloat(parts[1]) : null;
+            if (!Double.isFinite(offsetX) || !Double.isFinite(offsetY) || !Double.isFinite(offsetZ)
+                    || (yaw != null && !Float.isFinite(yaw))) {
+                Logs.logError("Invalid seat entry '" + string + "' for furniture: " + getItemID() + ". Seat offsets and yaw must be finite numbers.");
+                return null;
+            }
             return new FurnitureSeat(offsetX, offsetY, offsetZ, yaw);
         } catch (NumberFormatException exception) {
             Logs.logError("Invalid seat entry '" + string + "' for furniture: " + getItemID() + ". Seat offsets and yaw must be numbers.");
@@ -494,6 +499,11 @@ public class FurnitureMechanic extends Mechanic {
             double offsetZ = Double.parseDouble(offsetParts[2]);
             float width = Float.parseFloat(sizeParts[0]);
             float height = Float.parseFloat(sizeParts[1]);
+            if (!Double.isFinite(offsetX) || !Double.isFinite(offsetY) || !Double.isFinite(offsetZ)
+                    || !Float.isFinite(width) || !Float.isFinite(height)) {
+                Logs.logError("Invalid hitbox entry '" + string + "' for furniture: " + getItemID() + ". Hitbox values must be finite numbers.");
+                return null;
+            }
             if (width <= 0 || height <= 0) {
                 Logs.logError("Invalid hitbox entry '" + string + "' for furniture: " + getItemID() + ". Width and height must be positive.");
                 return null;
