@@ -309,6 +309,45 @@ class FurnitureMechanicTest extends MechanicTestSupport {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {
+            "NaN,0,0 1,2",
+            "0,Infinity,0 1,2",
+            "0,0,-Infinity 1,2",
+            "0,0,0 NaN,2",
+            "0,0,0 1,Infinity"
+    })
+    void skipsHitboxesWithNonFiniteValues(String invalidHitbox) {
+        ConfigurationSection section = mechanicSection("furniture",
+                "hitboxes", List.of(invalidHitbox, "0,0,0 1,2"),
+                "barriers", List.of("0,0,0"));
+
+        FurnitureMechanic mechanic = new FurnitureMechanic(mechanicFactory(), section);
+
+        assertEquals(1, mechanic.getHitboxes().size());
+        assertEquals(1.0f, mechanic.getHitboxes().getFirst().width());
+        assertEquals(2.0f, mechanic.getHitboxes().getFirst().height());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "NaN,0,0",
+            "0,Infinity,0",
+            "0,0,-Infinity",
+            "0,0,0 NaN",
+            "0,0,0 Infinity"
+    })
+    void skipsSeatsWithNonFiniteValues(String invalidSeat) {
+        ConfigurationSection section = mechanicSection("furniture",
+                "seats", List.of(invalidSeat, "0,-0.25,0 90"));
+
+        FurnitureMechanic mechanic = new FurnitureMechanic(mechanicFactory(), section);
+
+        assertEquals(1, mechanic.getSeats().size());
+        assertEquals(-0.25, mechanic.getSeats().getFirst().offsetY());
+        assertEquals(90.0f, mechanic.getSeats().getFirst().yaw());
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {"left", "both"})
     void leftClickEventsMakeFurnitureUnbreakableByDefault(String click) {
         List<Map<String, Object>> events = List.of(Map.of("click", click,
