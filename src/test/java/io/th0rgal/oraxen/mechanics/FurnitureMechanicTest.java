@@ -281,6 +281,7 @@ class FurnitureMechanicTest extends MechanicTestSupport {
         section.set("properties.displayWidth", Double.NEGATIVE_INFINITY);
         section.set("properties.shadow_strength", 2.0);
         section.set("properties.interpolation_duration", -1);
+        section.set("properties.brightness.block_light", 100);
         FurnitureMechanic mechanic = new FurnitureMechanic(mechanicFactory(), section);
 
         assertEquals(1.0f, mechanic.getDisplayEntityProperties().getScale().x());
@@ -288,6 +289,7 @@ class FurnitureMechanicTest extends MechanicTestSupport {
         assertEquals(0.0f, mechanic.getDisplayEntityProperties().getDisplayWidth());
         assertFalse(mechanic.getDisplayEntityProperties().hasShadowStrength());
         assertFalse(mechanic.getDisplayEntityProperties().hasInterpolationDuration());
+        assertFalse(mechanic.getDisplayEntityProperties().hasBrightness());
     }
 
     @Test
