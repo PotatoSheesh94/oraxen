@@ -86,9 +86,16 @@ public class DisplayEntityProperties {
         }
 
         ConfigurationSection brightnessSection = configSection.getConfigurationSection("brightness");
-        if (brightnessSection != null)
-            brightness = new Display.Brightness(brightnessSection.getInt("block_light", 0), brightnessSection.getInt("sky_light", 0));
-        else brightness = null;
+        if (brightnessSection != null) {
+            int blockLight = brightnessSection.getInt("block_light", 0);
+            int skyLight = brightnessSection.getInt("sky_light", 0);
+            if (blockLight >= 0 && blockLight <= 15 && skyLight >= 0 && skyLight <= 15) {
+                brightness = new Display.Brightness(blockLight, skyLight);
+            } else {
+                Logs.logError("Furniture brightness values must be between 0 and 15 for: <gold>" + itemID);
+                brightness = null;
+            }
+        } else brightness = null;
 
     }
 
