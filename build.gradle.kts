@@ -151,8 +151,8 @@ dependencies {
     }
     testRuntimeOnly(oraxenLibs.aws.url.connection)
     testImplementation("io.papermc.paper:paper-api:26.4.build.+")
-    testImplementation("org.junit.jupiter:junit-jupiter:5.14.5")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.1.3")
     testImplementation("org.mockito:mockito-core:5.25.0")
     testImplementation("org.mockito:mockito-junit-jupiter:5.25.0")
     testImplementation(oraxenLibs.blocklocker) {
@@ -168,10 +168,10 @@ dependencies {
     testImplementation(oraxenLibs.commons.lang3)
     testImplementation(oraxenLibs.spring.expression)
     testImplementation(oraxenLibs.janino)
-    testImplementation("net.kyori:adventure-api:4.18.0")
-    testImplementation("net.kyori:adventure-text-minimessage:4.18.0")
-    testImplementation("net.kyori:adventure-text-serializer-legacy:4.18.0")
-    testImplementation("com.google.guava:guava:33.0.0-jre")
+    testImplementation("net.kyori:adventure-api:4.26.1")
+    testImplementation("net.kyori:adventure-text-minimessage:4.26.1")
+    testImplementation("net.kyori:adventure-text-serializer-legacy:4.26.1")
+    testImplementation("com.google.guava:guava:33.8.0-jre")
     testImplementation("com.google.code.gson:gson:2.15.0")
 }
 
