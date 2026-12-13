@@ -6,6 +6,7 @@ import io.th0rgal.oraxen.configs.Settings;
 import io.th0rgal.oraxen.utils.SchedulerUtil;
 import io.th0rgal.oraxen.utils.VersionUtil;
 import net.kyori.adventure.audience.Audience;
+import net.kyori.adventure.resource.ResourcePackInfo;
 import net.kyori.adventure.resource.ResourcePackRequest;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -27,6 +28,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 import java.util.UUID;
+import java.net.URI;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -68,7 +70,7 @@ class PackLoadingManagerTest {
         versions = mockStatic(VersionUtil.class);
         versions.when(() -> VersionUtil.atOrAbove("1.20.3")).thenReturn(true);
         scheduler = mockStatic(SchedulerUtil.class);
-        PackSender.sendResourcePack(mock(Audience.class), playerId, packId, mock(ResourcePackRequest.class));
+        PackSender.sendResourcePack(mock(Audience.class), playerId, packId, resourcePackRequest(packId));
         when(player.getUniqueId()).thenReturn(playerId);
         when(player.getGameMode()).thenReturn(GameMode.SURVIVAL);
         when(player.getAllowFlight()).thenAnswer(invocation -> allowFlight.get());
@@ -230,6 +232,12 @@ class PackLoadingManagerTest {
         PlayerMoveEvent move = move();
         manager.onPlayerMove(move);
         assertFalse(move.isCancelled());
+    }
+
+    private static ResourcePackRequest resourcePackRequest(UUID id) {
+        ResourcePackInfo info = ResourcePackInfo.resourcePackInfo(
+                id, URI.create("https://example.invalid/" + id + ".zip"), "0000000000000000000000000000000000000000");
+        return ResourcePackRequest.resourcePackRequest().packs(info).replace(true).build();
     }
 
     private PlayerMoveEvent move() {
