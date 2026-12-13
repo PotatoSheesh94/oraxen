@@ -107,6 +107,9 @@ public class TestRegistryAccess implements RegistryAccess {
 
                     @Override
                     public int getVibrationLevel() { return 0; }
+
+                    @Override
+                    public boolean is(TagKey<GameEvent> tagKey) { return false; }
                 };
             }
             if (type != null && PotionEffectType.class.isAssignableFrom(type)) {
@@ -243,6 +246,11 @@ public class TestRegistryAccess implements RegistryAccess {
         @Override
         public NamespacedKey getKey() {
             return key;
+        }
+
+        @Override
+        public boolean is(TagKey<PotionEffectType> tagKey) {
+            return false;
         }
     }
 }
