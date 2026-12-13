@@ -12,6 +12,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.ClientboundUpdateTagsPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
 import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
 import net.minecraft.resources.Identifier;
@@ -52,6 +53,7 @@ final class NmsAccessors {
 
     private static final boolean is263OrAbove = VersionUtil.uses263PacketAccessors(MinecraftVersion.getCurrentVersion());
     private static final Method asBukkitMirror = is263OrAbove ? findAsBukkitMirror() : null;
+    private static final Method asCraftMirror = findAsCraftMirror();
 
     private NmsAccessors() {
     }
@@ -59,6 +61,14 @@ final class NmsAccessors {
     private static Method findAsBukkitMirror() {
         try {
             return CraftItemStack.class.getMethod("asBukkitMirror", net.minecraft.world.item.ItemStack.class);
+        } catch (NoSuchMethodException e) {
+            return null;
+        }
+    }
+
+    private static Method findAsCraftMirror() {
+        try {
+            return CraftItemStack.class.getMethod("asCraftMirror", net.minecraft.world.item.ItemStack.class);
         } catch (NoSuchMethodException e) {
             return null;
         }
@@ -72,34 +82,34 @@ final class NmsAccessors {
     static Map<ResourceKey<? extends Registry<?>>, TagNetworkSerialization.NetworkPayload> packetTags(
             ClientboundUpdateTagsPacket packet) {
         // 26.3 renamed getTags() to the record accessor tags().
-        if (is263OrAbove)
-            return (Map<ResourceKey<? extends Registry<?>>, TagNetworkSerialization.NetworkPayload>)
-                    PacketAccessors263.invoke(PacketAccessors263.UPDATE_TAGS_TAGS, packet, "packet tags");
-        return packet.getTags();
+        return (Map<ResourceKey<? extends Registry<?>>, TagNetworkSerialization.NetworkPayload>)
+                PacketAccessors.invoke(is263OrAbove ? PacketAccessors.UPDATE_TAGS_TAGS : PacketAccessors.UPDATE_TAGS_GET_TAGS,
+                        packet, "packet tags");
     }
 
     static BlockHitResult useItemOnHitResult(ServerboundUseItemOnPacket packet) {
-        if (is263OrAbove)
-            return (BlockHitResult) PacketAccessors263.invoke(PacketAccessors263.USE_ITEM_ON_HIT_RESULT, packet,
-                    "use-item-on hit result");
-        return packet.getHitResult();
+        return (BlockHitResult) PacketAccessors.invoke(
+                is263OrAbove ? PacketAccessors.USE_ITEM_ON_HIT_RESULT : PacketAccessors.USE_ITEM_ON_GET_HIT_RESULT,
+                packet, "use-item-on hit result");
     }
 
     static int useItemOnSequence(ServerboundUseItemOnPacket packet) {
-        if (is263OrAbove)
-            return (int) PacketAccessors263.invoke(PacketAccessors263.USE_ITEM_ON_SEQUENCE, packet,
-                    "use-item-on sequence");
-        return packet.getSequence();
+        return ((Number) PacketAccessors.invoke(
+                is263OrAbove ? PacketAccessors.USE_ITEM_ON_SEQUENCE : PacketAccessors.USE_ITEM_ON_GET_SEQUENCE,
+                packet, "use-item-on sequence")).intValue();
     }
 
     /**
      * 26.3 record accessors, resolved once on first use (class initialization is thread-safe)
      * since they are read on Netty threads for every matching packet.
      */
-    private static final class PacketAccessors263 {
+    private static final class PacketAccessors {
         private static final MethodHandle UPDATE_TAGS_TAGS = find(ClientboundUpdateTagsPacket.class, "tags");
+        private static final MethodHandle UPDATE_TAGS_GET_TAGS = find(ClientboundUpdateTagsPacket.class, "getTags");
         private static final MethodHandle USE_ITEM_ON_HIT_RESULT = find(ServerboundUseItemOnPacket.class, "hitResult");
+        private static final MethodHandle USE_ITEM_ON_GET_HIT_RESULT = find(ServerboundUseItemOnPacket.class, "getHitResult");
         private static final MethodHandle USE_ITEM_ON_SEQUENCE = find(ServerboundUseItemOnPacket.class, "sequence");
+        private static final MethodHandle USE_ITEM_ON_GET_SEQUENCE = find(ServerboundUseItemOnPacket.class, "getSequence");
 
         private static MethodHandle find(Class<?> owner, String name) {
             try {
@@ -111,15 +121,51 @@ final class NmsAccessors {
         }
 
         private static Object invoke(MethodHandle accessor, Object packet, String description) {
-            if (accessor == null) throw new IllegalStateException("Missing 26.3 " + description + " accessor");
+            if (accessor == null) throw new IllegalStateException("Missing packet accessor for " + description);
             try {
                 return (Object) accessor.invokeExact(packet);
             } catch (RuntimeException | Error e) {
                 throw e;
             } catch (Throwable e) {
-                throw new IllegalStateException("Failed to read 26.3 " + description, e);
+                throw new IllegalStateException("Failed to read " + description, e);
             }
         }
+    }
+
+    private static final class ChunkAccessors {
+        private static final MethodHandle X = find(ClientboundLevelChunkWithLightPacket.class, "x", "getX");
+        private static final MethodHandle Z = find(ClientboundLevelChunkWithLightPacket.class, "z", "getZ");
+
+        private static MethodHandle find(Class<?> owner, String... names) {
+            for (String name : names) {
+                try {
+                    return MethodHandles.publicLookup().unreflect(owner.getMethod(name))
+                            .asType(MethodType.methodType(Object.class, Object.class));
+                } catch (ReflectiveOperationException ignored) {
+                    // Try the accessor name used by the other supported packet layout.
+                }
+            }
+            return null;
+        }
+
+        private static int read(MethodHandle accessor, ClientboundLevelChunkWithLightPacket packet, String axis) {
+            if (accessor == null) throw new IllegalStateException("Missing chunk packet " + axis + " accessor");
+            try {
+                return ((Number) accessor.invoke(packet)).intValue();
+            } catch (RuntimeException | Error e) {
+                throw e;
+            } catch (Throwable e) {
+                throw new IllegalStateException("Failed to read chunk packet " + axis, e);
+            }
+        }
+    }
+
+    static int chunkX(ClientboundLevelChunkWithLightPacket packet) {
+        return ChunkAccessors.read(ChunkAccessors.X, packet, "x");
+    }
+
+    static int chunkZ(ClientboundLevelChunkWithLightPacket packet) {
+        return ChunkAccessors.read(ChunkAccessors.Z, packet, "z");
     }
 
     @SuppressWarnings("unchecked") // RegistryOps#create returns RegistryOps<T> for DynamicOps<T>.
@@ -203,7 +249,12 @@ final class NmsAccessors {
             // Paper 26.2 made CraftItemStack#asBukkitCopy private. asCraftMirror is still
             // public and returns a Bukkit ItemStack view, so mirror a copied NMS stack to
             // preserve the previous copy semantics.
-            return CraftItemStack.asCraftMirror(nmsItem.copy());
+            try {
+                if (asCraftMirror == null) throw new NoSuchMethodException("CraftItemStack#asCraftMirror");
+                return ItemStack.class.cast(asCraftMirror.invoke(null, nmsItem.copy()));
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Failed to mirror 26.2 item stack", e);
+            }
         }
         return CraftItemStack.asBukkitCopy(nmsItem);
     }
