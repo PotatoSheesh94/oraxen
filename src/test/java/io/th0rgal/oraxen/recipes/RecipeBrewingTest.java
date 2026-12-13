@@ -112,7 +112,7 @@ class RecipeBrewingTest {
             Map<NamespacedKey, Recipe> live = new LinkedHashMap<>();
             bukkit.when(() -> Bukkit.addRecipe(any(Recipe.class))).thenAnswer(call -> {
                 Recipe recipe = call.getArgument(0);
-                live.put(recipe.getKey(), recipe);
+                live.put(((Keyed) recipe).getKey(), recipe);
                 return true;
             });
             bukkit.when(() -> Bukkit.removeRecipe(any(NamespacedKey.class))).thenAnswer(call -> {
