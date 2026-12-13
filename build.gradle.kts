@@ -8,9 +8,8 @@ plugins {
     id("xyz.jpenilla.run-paper") version "2.3.1"
     id("net.minecrell.plugin-yml.paper") version "0.6.0" // Generates paper-plugin.yml
     id("io.papermc.paperweight.userdev") version "2.0.0-beta.21" apply false
-    id("com.gradleup.shadow") version "9.4.1"
+    id("com.gradleup.shadow") version "9.6.1"
     id("maven-publish")
-    id("org.ajoberstar.grgit.service") version "5.2.0"
 }
 
 
@@ -99,7 +98,7 @@ allprojects {
                 includeGroup("net.Indyuce") // MMOItems
             }
         }
-        maven("https://repo.codemc.org/repository/maven-public/") {
+        maven("https://repo.codemc.io/repository/maven-public/") {
             content { includeGroup("nl.rutgerkok") } // BlockLocker
         }
         maven("https://repo.codemc.io/repository/maven-releases/") {
@@ -151,10 +150,10 @@ dependencies {
     }
     testRuntimeOnly(oraxenLibs.aws.url.connection)
     testImplementation("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
-    testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
+    testImplementation("org.junit.jupiter:junit-jupiter:5.14.5")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-    testImplementation("org.mockito:mockito-core:5.11.0")
-    testImplementation("org.mockito:mockito-junit-jupiter:5.11.0")
+    testImplementation("org.mockito:mockito-core:5.25.0")
+    testImplementation("org.mockito:mockito-junit-jupiter:5.25.0")
     testImplementation(oraxenLibs.blocklocker) {
         isTransitive = false
     }
@@ -167,11 +166,12 @@ dependencies {
     testImplementation(oraxenLibs.commons.io)
     testImplementation(oraxenLibs.commons.lang3)
     testImplementation(oraxenLibs.spring.expression)
+    testImplementation(oraxenLibs.janino)
     testImplementation("net.kyori:adventure-api:4.18.0")
     testImplementation("net.kyori:adventure-text-minimessage:4.18.0")
     testImplementation("net.kyori:adventure-text-serializer-legacy:4.18.0")
     testImplementation("com.google.guava:guava:33.0.0-jre")
-    testImplementation("com.google.code.gson:gson:2.14.0")
+    testImplementation("com.google.code.gson:gson:2.15.0")
 }
 
 
@@ -194,12 +194,6 @@ tasks {
 
     compileJava {
         options.encoding = Charsets.UTF_8.name()
-    }
-
-    compileTestJava {
-        if (!project.hasProperty("runVersionLoadingTest")) {
-            exclude("io/th0rgal/oraxen/loading/versionLoadingTest.java")
-        }
     }
 
     test {
@@ -319,20 +313,6 @@ tasks {
     build.get().dependsOn(shadowJar)
 }
 
-// Task to run PackMerger debug tool
-tasks.register<JavaExec>("runPackMergerDebug") {
-    group = "debug"
-    description = "Runs the PackMerger debug tool to analyze resource pack zip files"
-    classpath = sourceSets["test"].runtimeClasspath
-    mainClass.set("io.th0rgal.oraxen.pack.generation.PackMergerDebugRunner")
-
-    // Pass command line args: ./gradlew runPackMergerDebug --args="path/to/pack.zip"
-    if (project.hasProperty("packFile")) {
-        args(project.property("packFile").toString())
-    }
-}
-
-
 paper {
     load = net.minecrell.pluginyml.bukkit.BukkitPluginDescription.PluginLoadOrder.POSTWORLD
     main = "io.th0rgal.oraxen.OraxenPlugin"
@@ -352,7 +332,7 @@ paper {
         "CrateReloaded", "ItemBridge", "WorldEdit", "FastAsyncWorldEdit", "WorldGuard", "Towny",
         "Factions", "Lands", "PlotSquared", "NBTAPI", "ModelEngine", "ViaVersion", "ViaBackwards",
         "HuskClaims", "HuskTowns", "BentoBox", "Skript",
-        "ExecutableItems", "SCore", "EcoItems", "BlockLocker",
+        "ExecutableItems", "SCore", "BlockLocker",
         // Remaining protection plugins detected reflectively by the shaded AntiGriefLib
         // (net.momirealms:antigrieflib). Without a declared dependency their classes are
         // invisible to Oraxen's isolated Paper-plugin classloader, so the hook is silently
@@ -371,6 +351,14 @@ paper {
                 joinClasspath = true
             }
         }
+        // eco soft-depends on Oraxen, so forcing EcoItems (which depends on eco) to load
+        // first creates a load-order cycle. Oraxen reloads EcoItems-based items once
+        // EcoItems has registered them instead (see WrappedEcoItem).
+        register("EcoItems") {
+            required = false
+            load = net.minecrell.pluginyml.paper.PaperPluginDescription.RelativeLoadOrder.OMIT
+            joinClasspath = true
+        }
         // Equivalent of the old plugin.yml loadbefore entry
         register("Realistic_World") {
             required = false
@@ -381,6 +369,10 @@ paper {
     permissions.create("oraxen.command") {
         description = "Allows the player to use the /oraxen command"
         default = net.minecrell.pluginyml.bukkit.BukkitPluginDescription.Permission.Default.TRUE
+    }
+    permissions.create("oraxen.protection.bypass") {
+        description = "Bypasses protection-plugin checks performed by Oraxen"
+        default = net.minecrell.pluginyml.bukkit.BukkitPluginDescription.Permission.Default.FALSE
     }
     permissions.create("oraxen.introduction") {
         description = "Allows the player to receive Oraxen's first-run introduction guide"
@@ -498,8 +490,17 @@ class PublishData(private val project: Project) {
         System.getenv("GITHUB_SHA")?.substring(0, hashLength) ?: "local"
 
     private fun getCheckedOutBranch(): String =
-        System.getenv("GITHUB_REF")?.replace("refs/heads/", "")
-            ?: grgitService.service.get().grgit.branch.current().name
+        System.getenv("GITHUB_HEAD_REF")?.takeIf { it.isNotBlank() }
+            ?: System.getenv("GITHUB_REF")?.removePrefix("refs/heads/")?.takeIf { it.isNotBlank() }
+            ?: runCatching {
+                ProcessBuilder("git", "rev-parse", "--abbrev-ref", "HEAD")
+                    .directory(rootDir)
+                    .start()
+                    .let { process ->
+                        val branch = process.inputStream.bufferedReader().use { it.readText().trim() }
+                        if (process.waitFor() == 0 && branch.isNotBlank()) branch else "unknown"
+                    }
+            }.getOrDefault("unknown")
 
     fun getVersion(): String = getVersion(false)
 

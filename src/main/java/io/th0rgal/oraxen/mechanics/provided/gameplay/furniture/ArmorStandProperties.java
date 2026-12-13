@@ -1,5 +1,6 @@
 package io.th0rgal.oraxen.mechanics.provided.gameplay.furniture;
 
+import io.th0rgal.oraxen.utils.VectorUtils;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
@@ -24,45 +25,23 @@ public class ArmorStandProperties {
             this.scale = null;
             return;
         }
-        // Accept both "translation" and "offset" as aliases.
-        ConfigurationSection translationSection = configSection.getConfigurationSection("translation");
-        if (translationSection == null) translationSection = configSection.getConfigurationSection("offset");
-        if (translationSection != null) {
-            double x = translationSection.getDouble("x", 0.0);
-            double y = translationSection.getDouble("y", 0.0);
-            double z = translationSection.getDouble("z", 0.0);
-            if (finite(x) && finite(y) && finite(z)) {
-                this.translation = new Vector(x, y, z);
-            } else {
-                org.bukkit.Bukkit.getLogger().warning("Ignoring non-finite armor-stand furniture translation.");
-                this.translation = null;
-            }
-        } else {
-            this.translation = null;
-        }
-        // Accept either scalar scale (scale: 0.5) or vector scale ({x,y,z}).
-        if (configSection.isDouble("scale") || configSection.isInt("scale")) {
-            double uniformScale = configSection.getDouble("scale");
-            this.scale = validScale(uniformScale, uniformScale, uniformScale);
-        } else if (configSection.isConfigurationSection("scale")) {
-            this.scale = validScale(configSection.getDouble("scale.x", 1.0),
-                    configSection.getDouble("scale.y", 1.0),
-                    configSection.getDouble("scale.z", 1.0));
-        } else {
-            this.scale = null;
-        }
-    }
-
-    private static boolean finite(double value) {
-        return Double.isFinite(value);
-    }
-
-    private static Vector validScale(double x, double y, double z) {
-        if (!finite(x) || !finite(y) || !finite(z) || x <= 0 || y <= 0 || z <= 0) {
+        String translationKey = configSection.contains("translation") ? "translation" : "offset";
+        Vector configuredTranslation = VectorUtils.readConfigVector(configSection, translationKey, false);
+        this.translation = isFinite(configuredTranslation) ? configuredTranslation : null;
+        Vector configuredScale = VectorUtils.readConfigVector(configSection, "scale", true);
+        this.scale = isValidScale(configuredScale) ? configuredScale : null;
+        if (configuredTranslation != null && this.translation == null)
+            org.bukkit.Bukkit.getLogger().warning("Ignoring non-finite armor-stand furniture translation.");
+        if (configuredScale != null && this.scale == null)
             org.bukkit.Bukkit.getLogger().warning("Ignoring invalid armor-stand furniture scale. Scale components must be finite and greater than zero.");
-            return null;
-        }
-        return new Vector(x, y, z);
+    }
+
+    private static boolean isFinite(@Nullable Vector vector) {
+        return vector == null || (Double.isFinite(vector.getX()) && Double.isFinite(vector.getY()) && Double.isFinite(vector.getZ()));
+    }
+
+    private static boolean isValidScale(@Nullable Vector vector) {
+        return vector == null || (isFinite(vector) && vector.getX() > 0 && vector.getY() > 0 && vector.getZ() > 0);
     }
 
     public boolean hasTranslation() {

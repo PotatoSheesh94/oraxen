@@ -1,8 +1,8 @@
 {
-  "oraxenVersion": "1.220.1",
+  "oraxenVersion": "1.222.1",
   "minecraftVersion": "26.3",
   "serverVersion": "26.3.build.31-alpha",
-  "generatedAt": "2026-10-14T14:19:36.444901758Z",
+  "generatedAt": "2026-12-09T15:39:59.850493276Z",
   "enums": {
     "Material": {
       "values": [
@@ -7872,6 +7872,38 @@
       "type": "boolean",
       "description": "Allow enchanting this item"
     },
+    "craft_remainder": {
+      "description": "Item returned for each use of this item in a crafting recipe",
+      "oneOf": [
+        {
+          "type": "string",
+          "description": "Item shorthand such as oraxen:empty_jar or minecraft:bucket"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "item": {
+              "type": "string",
+              "description": "Item shorthand to return"
+            },
+            "oraxen-item": {
+              "type": "string",
+              "description": "Oraxen item ID to return"
+            },
+            "minecraft-type": {
+              "type": "string",
+              "description": "Vanilla material to return"
+            },
+            "amount": {
+              "type": "integer",
+              "description": "Amount returned per use",
+              "min": 1,
+              "default": 1
+            }
+          }
+        }
+      ]
+    },
     "ItemFlags": {
       "type": "array",
       "items": {
@@ -8046,6 +8078,10 @@
         "camera_overlay": {
           "type": "string",
           "description": "Texture for camera overlay"
+        },
+        "asset_id": {
+          "type": "string",
+          "description": "Equipment model ID (alias for model)"
         }
       }
     },
@@ -8085,6 +8121,10 @@
         "group": {
           "type": "string",
           "description": "Cooldown group (items in same group share cooldown)"
+        },
+        "cooldown_group": {
+          "type": "string",
+          "description": "Cooldown group ID (alias for group)"
         }
       }
     },
@@ -8122,6 +8162,16 @@
           "description": "Amount of remainder items",
           "min": 1,
           "default": 1
+        },
+        "id": {
+          "type": "string",
+          "description": "Vanilla item ID for remainder"
+        },
+        "count": {
+          "type": "integer",
+          "description": "Amount of vanilla remainder items",
+          "min": 1,
+          "default": 1
         }
       }
     },
@@ -8138,6 +8188,10 @@
         "song_key": {
           "type": "string",
           "description": "Namespaced key of the song"
+        },
+        "song": {
+          "type": "string",
+          "description": "Namespaced key of the song (alias for song_key)"
         }
       }
     },
@@ -8263,6 +8317,16 @@
           "min": 0
         }
       }
+    },
+    "unset_components": {
+      "type": "array",
+      "description": "Component IDs to remove, including defaults inherited from the material",
+      "minecraftVersion": "1.21.2+"
+    },
+    "custom_data": {
+      "type": "object",
+      "description": "Custom item data merged with existing data without replacing Bukkit persistent data",
+      "minecraftVersion": "1.21.2+"
     }
   },
   "mechanics": {
@@ -8600,11 +8664,11 @@
         },
         "barriers": {
           "type": "array",
-          "description": "List of barrier block offsets relative to furniture formatted '<x>,<y>,<z>' with integer coordinates"
+          "description": "List of barrier block offsets relative to furniture formatted \u0027\u003cx\u003e,\u003cy\u003e,\u003cz\u003e\u0027 with integer coordinates"
         },
         "events": {
           "type": "array",
-          "description": "Actions for furniture clicks, successful player breaks or placements, or sitting on a seat. Use trigger: click with type: LEFT, RIGHT, or BOTH, trigger: break, trigger: place, or trigger: sit. The trigger defaults to click; the legacy click filter remains supported."
+          "description": "Actions for furniture clicks, successful player breaks or placements, or sitting on a seat. Use trigger: click with type: LEFT, RIGHT, or BOTH, trigger: break, trigger: place, or trigger: sit. The trigger defaults to click; the legacy click filter remains supported. Actions accept an optional cooldown such as 80ms, 2s, 3m, 1h, or 2d. Use java for a Java action with player and server variables."
         },
         "properties": {
           "type": "object",
@@ -8612,27 +8676,10 @@
           "properties": {
             "scale": {
               "type": [
-                "object",
+                "string",
                 "number"
               ],
-              "description": "Entity scale; armor stands also accept a number for uniform scaling",
-              "properties": {
-                "y": {
-                  "type": "number",
-                  "description": "Y-axis scale",
-                  "default": 1.0
-                },
-                "z": {
-                  "type": "number",
-                  "description": "Z-axis scale",
-                  "default": 1.0
-                },
-                "x": {
-                  "type": "number",
-                  "description": "X-axis scale",
-                  "default": 1.0
-                }
-              }
+              "description": "Entity scale formatted as X,Y,Z or a number for uniform scaling"
             },
             "brightness": {
               "type": "object",
@@ -8655,25 +8702,8 @@
               }
             },
             "translation": {
-              "type": "object",
-              "description": "Position offset in blocks",
-              "properties": {
-                "z": {
-                  "type": "number",
-                  "description": "Z-axis offset",
-                  "default": 0.0
-                },
-                "y": {
-                  "type": "number",
-                  "description": "Y-axis offset",
-                  "default": 0.0
-                },
-                "x": {
-                  "type": "number",
-                  "description": "X-axis offset",
-                  "default": 0.0
-                }
-              }
+              "type": "string",
+              "description": "Position offset in blocks formatted as X,Y,Z"
             },
             "display_transform": {
               "type": "string",
@@ -8689,6 +8719,10 @@
                 "GROUND",
                 "FIXED"
               ]
+            },
+            "offset": {
+              "type": "string",
+              "description": "Alias for translation, formatted as X,Y,Z"
             }
           }
         },
@@ -8731,6 +8765,85 @@
               "default": 1,
               "min": 1,
               "max": 6
+            }
+          }
+        },
+        "appearance": {
+          "type": "object",
+          "description": "Placed furniture appearance; uses the same options as pack",
+          "properties": {
+            "generate_model": {
+              "type": "boolean",
+              "description": "Generate the furniture model from textures",
+              "default": false
+            },
+            "model": {
+              "type": "string",
+              "description": "Placed furniture model path"
+            },
+            "models": {
+              "type": "object",
+              "description": "Named furniture stage model paths"
+            },
+            "parent_model": {
+              "type": "string",
+              "description": "Parent for generated furniture models"
+            },
+            "textures": {
+              "type": "array",
+              "description": "Furniture model textures"
+            }
+          }
+        },
+        "ghasts": {
+          "type": "array",
+          "description": "List of solid hitboxes formatted \u0027\u003cx\u003e,\u003cy\u003e,\u003cz\u003e \u003cscale\u003e\u0027. Requires Minecraft 1.21.6 or newer"
+        },
+        "shulkers": {
+          "type": "array",
+          "description": "List of solid hitboxes formatted \u0027\u003cx\u003e,\u003cy\u003e,\u003cz\u003e \u003cscale\u003e [peek] [direction]\u0027. Requires Minecraft 1.21.2 or newer"
+        },
+        "beds": {
+          "type": "array",
+          "description": "List of spots where players lie down, formatted \u0027\u003cx\u003e,\u003cy\u003e,\u003cz\u003e [skip_night] [reset_phantoms] [night_only] [set_respawn]\u0027. The offset is where the head rests. The options default to true, true, true and false. Requires Minecraft 1.21.2 or newer"
+        },
+        "rotation": {
+          "type": "string",
+          "description": "Model rotation in degrees formatted \u0027X,Y,Z\u0027; display entities and armor stands only"
+        },
+        "placements": {
+          "type": "object",
+          "description": "Placed furniture item models by surface. Requires Minecraft 1.21.2 or newer",
+          "properties": {
+            "floor": {
+              "type": "object",
+              "description": "Model used on floors",
+              "properties": {
+                "item_model": {
+                  "type": "string",
+                  "description": "Item model ID, such as oraxen:lantern_floor"
+                }
+              }
+            },
+            "roof": {
+              "type": "object",
+              "description": "Model used under blocks",
+              "properties": {
+                "item_model": {
+                  "type": "string",
+                  "description": "Item model ID, such as oraxen:lantern_hanging"
+                }
+              }
+            },
+            "wall": {
+              "type": "object",
+              "description": "Model used on walls",
+              "properties": {
+                "item_model": {
+                  "type": "string",
+                  "description": "Item model ID, such as oraxen:lantern_wall"
+                }
+              }
             }
           }
         }
@@ -8807,7 +8920,7 @@
         },
         "events": {
           "type": "array",
-          "description": "Actions for placed block clicks or successful player breaks or placements. Use trigger: click with type: LEFT, RIGHT, or BOTH, trigger: break, or trigger: place. The trigger defaults to click; the legacy click filter remains supported."
+          "description": "Actions for placed block clicks or successful player breaks or placements. Use trigger: click with type: LEFT, RIGHT, or BOTH, trigger: break, or trigger: place. The trigger defaults to click; the legacy click filter remains supported. Actions accept an optional cooldown such as 80ms, 2s, 3m, 1h, or 2d. Use java for a Java action with player and server variables."
         },
         "light": {
           "type": "integer",
@@ -8889,7 +9002,7 @@
         },
         "cooldown": {
           "type": "integer",
-          "description": "Cooldown between uses in ticks",
+          "description": "Cooldown between uses in milliseconds",
           "default": 0,
           "min": 0.0
         },
@@ -8975,6 +9088,13 @@
           "type": "boolean",
           "description": "This item can be composted",
           "default": false
+        },
+        "compost_chance": {
+          "type": "number",
+          "description": "Chance that composting this item raises the composter level",
+          "default": 0.65,
+          "min": 0.0,
+          "max": 1.0
         },
         "prevent_renaming": {
           "type": "boolean",
@@ -9440,6 +9560,10 @@
     "textures": {
       "description": "Texture paths for model generation",
       "oneOf": [
+        {
+          "type": "string",
+          "description": "Single texture path"
+        },
         {
           "type": "array",
           "description": "List of texture paths for layered 2D items"

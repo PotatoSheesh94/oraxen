@@ -11,15 +11,15 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 public abstract class MechanicFactory {
 
-    private final Map<String, Mechanic> mechanicByItem = new HashMap<>();
+    private final Map<String, Mechanic> mechanicByItem = new ConcurrentHashMap<>();
     private final String mechanicId;
     private final ConfigurationSection section;
 
@@ -59,7 +59,7 @@ public abstract class MechanicFactory {
     @NotNull
     public List<MechanicConfigProperty> getConfigSchema() {
         if (cachedSchema == null) {
-            cachedSchema = scanConfigProperties();
+            cachedSchema = scanConfigProperties(getClass());
         }
         return cachedSchema;
     }
@@ -90,11 +90,10 @@ public abstract class MechanicFactory {
     }
 
     /**
-     * Scans this class for @ConfigProperty annotations and builds the schema.
+     * Scans a factory class for @ConfigProperty annotations and builds the schema.
      */
-    private List<MechanicConfigProperty> scanConfigProperties() {
+    public static List<MechanicConfigProperty> scanConfigProperties(Class<? extends MechanicFactory> clazz) {
         List<MechanicConfigProperty> properties = new ArrayList<>();
-        Class<?> clazz = getClass();
 
         // Scan class-level @ConfigProperty annotations
         ConfigProperty[] classProps = clazz.getAnnotationsByType(ConfigProperty.class);
@@ -131,7 +130,7 @@ public abstract class MechanicFactory {
     /**
      * Converts a @ConfigProperty annotation to a MechanicConfigProperty.
      */
-    private MechanicConfigProperty convertAnnotationToProperty(String name, ConfigProperty prop) {
+    private static MechanicConfigProperty convertAnnotationToProperty(String name, ConfigProperty prop) {
         MechanicConfigProperty.Type type = convertType(prop.type());
 
         MechanicConfigProperty.Builder builder = MechanicConfigProperty.builder(name, type)
@@ -177,7 +176,7 @@ public abstract class MechanicFactory {
     /**
      * Converts a @NestedProperty annotation to a MechanicConfigProperty.
      */
-    private MechanicConfigProperty convertNestedProperty(NestedProperty np) {
+    private static MechanicConfigProperty convertNestedProperty(NestedProperty np) {
         MechanicConfigProperty.Type type = convertType(np.type());
 
         MechanicConfigProperty.Builder builder = MechanicConfigProperty.builder(np.name(), type)
@@ -202,7 +201,7 @@ public abstract class MechanicFactory {
         return builder.build();
     }
 
-    private MechanicConfigProperty.Type convertType(PropertyType type) {
+    private static MechanicConfigProperty.Type convertType(PropertyType type) {
         return switch (type) {
             case STRING -> MechanicConfigProperty.Type.STRING;
             case INTEGER -> MechanicConfigProperty.Type.INTEGER;
@@ -214,7 +213,7 @@ public abstract class MechanicFactory {
         };
     }
 
-    private Object parseDefaultValue(String value, PropertyType type) {
+    private static Object parseDefaultValue(String value, PropertyType type) {
         try {
             return switch (type) {
                 case INTEGER -> Integer.parseInt(value);
@@ -237,19 +236,19 @@ public abstract class MechanicFactory {
     }
 
     public boolean isNotImplementedIn(String itemID) {
-        return !mechanicByItem.containsKey(itemID);
+        return itemID == null || !mechanicByItem.containsKey(itemID);
     }
 
     public boolean isNotImplementedIn(ItemStack itemStack) {
-        return !mechanicByItem.containsKey(OraxenItems.getIdByItem(itemStack));
+        return isNotImplementedIn(OraxenItems.getIdByItem(itemStack));
     }
 
     public Mechanic getMechanic(String itemID) {
-        return mechanicByItem.get(itemID);
+        return itemID == null ? null : mechanicByItem.get(itemID);
     }
 
     public Mechanic getMechanic(ItemStack itemStack) {
-        return mechanicByItem.get(OraxenItems.getIdByItem(itemStack));
+        return getMechanic(OraxenItems.getIdByItem(itemStack));
     }
 
     public String getMechanicID() {

@@ -37,6 +37,9 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.LeatherArmorMeta;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.util.Transformation;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -217,12 +220,12 @@ class FurnitureMechanicTest extends MechanicTestSupport {
     }
 
     @Test
-    void readsUnifiedDisplayPropertiesAndIgnoresArmorStandOffset() {
+    void readsUnifiedDisplayPropertiesAndPrefersTranslationOverOffset() {
         ConfigurationSection section = mechanicSection("furniture", "type", "DISPLAY_ENTITY");
         section.set("properties.display_transform", "FIXED");
-        section.set("properties.scale.y", 2.0);
-        section.set("properties.translation.x", 0.25);
-        section.set("properties.offset.y", 10.0);
+        section.set("properties.scale", "1,2,1");
+        section.set("properties.translation", "0.25,0,0");
+        section.set("properties.offset", "0,10,0");
         FurnitureMechanic mechanic = new FurnitureMechanic(mechanicFactory(), section);
 
         assertEquals(ItemDisplay.ItemDisplayTransform.FIXED, mechanic.getDisplayEntityProperties().getDisplayTransform());
@@ -232,10 +235,36 @@ class FurnitureMechanicTest extends MechanicTestSupport {
     }
 
     @Test
+    void furnitureUpdateAppliesDisplayScaleAndTranslation() {
+        ConfigurationSection section = mechanicSection("furniture", "type", "DISPLAY_ENTITY");
+        section.set("properties.scale", 0.75);
+        section.set("properties.translation", "0.25,0,0");
+        Transformation scaled = updatedTransformation(new FurnitureMechanic(mechanicFactory(), section));
+        assertEquals(new Vector3f(0.75f), scaled.getScale());
+        assertEquals(new Vector3f(0.25f, 0, 0), scaled.getTranslation());
+
+        // Placement shrinks FIXED displays without a configured scale, so updating must keep that size
+        ConfigurationSection fixedSection = mechanicSection("furniture", "type", "DISPLAY_ENTITY");
+        fixedSection.set("properties.display_transform", "FIXED");
+        Transformation fixed = updatedTransformation(new FurnitureMechanic(mechanicFactory(), fixedSection));
+        assertEquals(new Vector3f(0.5f), fixed.getScale());
+    }
+
+    private static Transformation updatedTransformation(FurnitureMechanic mechanic) {
+        ItemDisplay itemDisplay = mock(ItemDisplay.class);
+        when(itemDisplay.getTransformation()).thenReturn(
+                new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(1), new Quaternionf()));
+        assertTrue(mechanic.getDisplayEntityProperties().ensureSameDisplayProperties(itemDisplay));
+        ArgumentCaptor<Transformation> transformation = ArgumentCaptor.forClass(Transformation.class);
+        verify(itemDisplay).setTransformation(transformation.capture());
+        return transformation.getValue();
+    }
+
+    @Test
     void readsUnifiedArmorStandPropertiesAndModelScaleWhileIgnoringDisplayProperties() throws Exception {
         ConfigurationSection section = mechanicSection("furniture", "type", "ARMOR_STAND");
-        section.set("properties.scale.y", 0.5);
-        section.set("properties.translation.x", 0.25);
+        section.set("properties.scale", "1,0.5,1");
+        section.set("properties.offset", "0.25,0,0");
         // These values would fail display property parsing if it ran for an armor stand.
         section.set("properties.display_transform", "INVALID");
         section.set("properties.brightness.block_light", 100);
@@ -276,16 +305,16 @@ class FurnitureMechanicTest extends MechanicTestSupport {
     @Test
     void replacesInvalidDisplayPropertiesWithSafeDefaults() {
         ConfigurationSection section = mechanicSection("furniture", "type", "DISPLAY_ENTITY");
-        section.set("properties.scale.x", Double.NaN);
-        section.set("properties.translation.y", Double.POSITIVE_INFINITY);
+        section.set("properties.scale", "NaN,1,1");
+        section.set("properties.translation", "0,Infinity,0");
         section.set("properties.displayWidth", Double.NEGATIVE_INFINITY);
         section.set("properties.shadow_strength", 2.0);
         section.set("properties.interpolation_duration", -1);
         section.set("properties.brightness.block_light", 100);
         FurnitureMechanic mechanic = new FurnitureMechanic(mechanicFactory(), section);
 
-        assertEquals(1.0f, mechanic.getDisplayEntityProperties().getScale().x());
-        assertEquals(0.0f, mechanic.getDisplayEntityProperties().getTranslation().y());
+        assertFalse(mechanic.getDisplayEntityProperties().hasScale());
+        assertFalse(mechanic.getDisplayEntityProperties().hasTranslation());
         assertEquals(0.0f, mechanic.getDisplayEntityProperties().getDisplayWidth());
         assertFalse(mechanic.getDisplayEntityProperties().hasShadowStrength());
         assertFalse(mechanic.getDisplayEntityProperties().hasInterpolationDuration());
@@ -295,8 +324,8 @@ class FurnitureMechanicTest extends MechanicTestSupport {
     @Test
     void ignoresInvalidArmorStandOffsetsAndScales() throws Exception {
         ConfigurationSection section = mechanicSection("furniture", "type", "ARMOR_STAND");
-        section.set("properties.translation.x", Double.NaN);
-        section.set("properties.scale.x", 0.0);
+        section.set("properties.translation", "NaN,0,0");
+        section.set("properties.scale", "0,1,1");
         FurnitureMechanic mechanic = new FurnitureMechanic(mechanicFactory(), section);
 
         var field = FurnitureMechanic.class.getDeclaredField("armorStandProperties");
@@ -304,6 +333,28 @@ class FurnitureMechanicTest extends MechanicTestSupport {
         ArmorStandProperties properties = (ArmorStandProperties) field.get(mechanic);
         assertFalse(properties.hasTranslation());
         assertFalse(properties.hasScale());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"NaN,0,0 1,2", "0,Infinity,0 1,2", "0,0,-Infinity 1,2", "0,0,0 NaN,2", "0,0,0 1,Infinity"})
+    void skipsHitboxesWithNonFiniteValues(String invalidHitbox) {
+        ConfigurationSection section = mechanicSection("furniture", "hitboxes",
+                List.of(invalidHitbox, "0,0,0 1,2"), "barriers", List.of("0,0,0"));
+        FurnitureMechanic mechanic = new FurnitureMechanic(mechanicFactory(), section);
+        assertEquals(1, mechanic.getHitboxes().size());
+        assertEquals(1.0f, mechanic.getHitboxes().getFirst().width());
+        assertEquals(2.0f, mechanic.getHitboxes().getFirst().height());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"NaN,0,0", "0,Infinity,0", "0,0,-Infinity", "0,0,0 NaN", "0,0,0 Infinity"})
+    void skipsSeatsWithNonFiniteValues(String invalidSeat) {
+        ConfigurationSection section = mechanicSection("furniture", "seats",
+                List.of(invalidSeat, "0,-0.25,0 90"));
+        FurnitureMechanic mechanic = new FurnitureMechanic(mechanicFactory(), section);
+        assertEquals(1, mechanic.getSeats().size());
+        assertEquals(-0.25, mechanic.getSeats().getFirst().offsetY());
+        assertEquals(90.0f, mechanic.getSeats().getFirst().yaw());
     }
 
     @Test
@@ -340,45 +391,6 @@ class FurnitureMechanicTest extends MechanicTestSupport {
         assertFalse(mechanic.hasLimitedPlacing());
         assertFalse(mechanic.hasBlockSounds());
         assertTrue(mechanic.isBreakable());
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {
-            "NaN,0,0 1,2",
-            "0,Infinity,0 1,2",
-            "0,0,-Infinity 1,2",
-            "0,0,0 NaN,2",
-            "0,0,0 1,Infinity"
-    })
-    void skipsHitboxesWithNonFiniteValues(String invalidHitbox) {
-        ConfigurationSection section = mechanicSection("furniture",
-                "hitboxes", List.of(invalidHitbox, "0,0,0 1,2"),
-                "barriers", List.of("0,0,0"));
-
-        FurnitureMechanic mechanic = new FurnitureMechanic(mechanicFactory(), section);
-
-        assertEquals(1, mechanic.getHitboxes().size());
-        assertEquals(1.0f, mechanic.getHitboxes().getFirst().width());
-        assertEquals(2.0f, mechanic.getHitboxes().getFirst().height());
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {
-            "NaN,0,0",
-            "0,Infinity,0",
-            "0,0,-Infinity",
-            "0,0,0 NaN",
-            "0,0,0 Infinity"
-    })
-    void skipsSeatsWithNonFiniteValues(String invalidSeat) {
-        ConfigurationSection section = mechanicSection("furniture",
-                "seats", List.of(invalidSeat, "0,-0.25,0 90"));
-
-        FurnitureMechanic mechanic = new FurnitureMechanic(mechanicFactory(), section);
-
-        assertEquals(1, mechanic.getSeats().size());
-        assertEquals(-0.25, mechanic.getSeats().getFirst().offsetY());
-        assertEquals(90.0f, mechanic.getSeats().getFirst().yaw());
     }
 
     @ParameterizedTest
