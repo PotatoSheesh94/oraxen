@@ -38,7 +38,7 @@
 
 Oraxen is a Minecraft plugin that allows server owners, administrators, and developers to easily create custom content through configuration files and a simple resource pack setup.
 
-It supports Paper (including forks) and Folia from versions 1.20.1 through 26.3.
+It supports Paper (including forks) and Folia from versions 1.20.1 through 26.4.
 
 ## Features
 
@@ -46,7 +46,7 @@ Some of the features Oraxen provides to server owners and administrators are lis
 
 ### Specialties
 
-- Built-in ViaVersion support for versions 1.21.4–26.3, with optional advanced support for versions 1.20–26.3 through MultiVersionPacks.
+- Built-in ViaVersion support for versions 1.21.4–26.4, with optional advanced support for versions 1.20–26.4 through MultiVersionPacks.
 - Hot reloading for custom paintings and, in the future, custom music discs.
 - Fast support through tickets and a team that listens to the community and considers its ideas.
 - Well-organized documentation available [here](https://docs.oraxen.com).
@@ -90,6 +90,7 @@ example-block:
         actions:
           - command: 'say "<Player> clicked this block"'
             executor: CONSOLE # PLAYER, CONSOLE, OP-PLAYER
+            cooldown: 1s # 80ms, 2s, 3m, 1h, 2d
           - message: '<green>Hi <Player>.'
     breaking: # Custom drop and breaking configuration
       - when: # When the tool is...

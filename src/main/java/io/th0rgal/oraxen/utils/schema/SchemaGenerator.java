@@ -7,6 +7,7 @@ import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.mechanics.MechanicConfigProperty;
 import io.th0rgal.oraxen.mechanics.MechanicFactory;
 import io.th0rgal.oraxen.mechanics.MechanicsManager;
+import io.th0rgal.oraxen.mechanics.provided.misc.misc.MiscMechanicFactory;
 import io.th0rgal.oraxen.utils.logs.Logs;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -26,6 +27,7 @@ import java.nio.file.Files;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -531,6 +533,25 @@ public class SchemaGenerator {
         addProperty(properties, "no_auto_update", "boolean", "Disable automatic item updates", false, null, null);
         addProperty(properties, "enchantable", "boolean", "Allow enchanting this item", false, null, null);
 
+        JsonObject craftRemainder = new JsonObject();
+        craftRemainder.addProperty("description", "Item returned for each use of this item in a crafting recipe");
+        JsonArray craftRemainderForms = new JsonArray();
+        JsonObject craftRemainderShorthand = new JsonObject();
+        craftRemainderShorthand.addProperty("type", "string");
+        craftRemainderShorthand.addProperty("description", "Item shorthand such as oraxen:empty_jar or minecraft:bucket");
+        craftRemainderForms.add(craftRemainderShorthand);
+        JsonObject craftRemainderSelector = new JsonObject();
+        craftRemainderSelector.addProperty("type", "object");
+        JsonObject craftRemainderProps = new JsonObject();
+        addComponentProp(craftRemainderProps, "item", "string", "Item shorthand to return", null, null);
+        addComponentProp(craftRemainderProps, "oraxen-item", "string", "Oraxen item ID to return", null, null);
+        addComponentProp(craftRemainderProps, "minecraft-type", "string", "Vanilla material to return", null, null);
+        addComponentProp(craftRemainderProps, "amount", "integer", "Amount returned per use", 1, 1);
+        craftRemainderSelector.add("properties", craftRemainderProps);
+        craftRemainderForms.add(craftRemainderSelector);
+        craftRemainder.add("oneOf", craftRemainderForms);
+        properties.add("craft_remainder", craftRemainder);
+
         // ItemFlags
         JsonObject itemFlags = new JsonObject();
         itemFlags.addProperty("type", "array");
@@ -588,6 +609,11 @@ public class SchemaGenerator {
 
     private static JsonObject generateComponents() {
         JsonObject components = new JsonObject();
+
+        addSimpleComponent(components, "unset_components", "array",
+                "Component IDs to remove, including defaults inherited from the material", "1.21.2+");
+        addSimpleComponent(components, "custom_data", "object",
+                "Custom item data merged with existing data without replacing Bukkit persistent data", "1.21.2+");
 
         // durability
         JsonObject durability = new JsonObject();
@@ -686,6 +712,7 @@ public class SchemaGenerator {
         slotProp.addProperty("description", "Equipment slot this item can be equipped to");
         equipProps.add("slot", slotProp);
         addComponentProp(equipProps, "model", "string", "Model to use when equipped", null, null);
+        addComponentProp(equipProps, "asset_id", "string", "Equipment model ID (alias for model)", null, null);
         addComponentProp(equipProps, "equip_sound", "string", "Sound to play when equipped", null, null);
         addComponentProp(equipProps, "dispensable", "boolean", "Can be equipped by dispensers", null, true);
         addComponentProp(equipProps, "swappable", "boolean", "Can be swapped with other equipment", null, true);
@@ -718,6 +745,7 @@ public class SchemaGenerator {
         addComponentProp(cooldownProps, "seconds", "number", "Cooldown duration in seconds", 0, null);
         addComponentProp(cooldownProps, "group", "string", "Cooldown group (items in same group share cooldown)", null,
                 null);
+        addComponentProp(cooldownProps, "cooldown_group", "string", "Cooldown group ID (alias for group)", null, null);
         useCooldown.add("properties", cooldownProps);
         components.add("use_cooldown", useCooldown);
 
@@ -734,6 +762,8 @@ public class SchemaGenerator {
         addComponentProp(remainderProps, "mmoitems_type", "string", "MMOItems item type", null, null);
         addComponentProp(remainderProps, "ecoitem_id", "string", "EcoItems item ID", null, null);
         addComponentProp(remainderProps, "amount", "integer", "Amount of remainder items", 1, 1);
+        addComponentProp(remainderProps, "id", "string", "Vanilla item ID for remainder", null, null);
+        addComponentProp(remainderProps, "count", "integer", "Amount of vanilla remainder items", 1, 1);
         useRemainder.add("properties", remainderProps);
         components.add("use_remainder", useRemainder);
 
@@ -745,6 +775,7 @@ public class SchemaGenerator {
         JsonObject jukeboxProps = new JsonObject();
         addComponentProp(jukeboxProps, "show_in_tooltip", "boolean", "Show song in tooltip", null, true);
         addComponentProp(jukeboxProps, "song_key", "string", "Namespaced key of the song", null, null);
+        addComponentProp(jukeboxProps, "song", "string", "Namespaced key of the song (alias for song_key)", null, null);
         jukebox.add("properties", jukeboxProps);
         components.add("jukebox_playable", jukebox);
 
@@ -1013,7 +1044,7 @@ public class SchemaGenerator {
         addMechanicIfAbsent(mechanics, "commands", "misc", "Execute commands on events",
                 Map.of(
                         "permission", prop("string", "Required permission", null, null),
-                        "cooldown", prop("integer", "Cooldown in ticks", 0, null)));
+                        "cooldown", prop("integer", "Cooldown in milliseconds", 0, null)));
 
         addMechanicIfAbsent(mechanics, "custom", "misc", "Custom mechanic with actions and conditions", Map.of());
         addMechanicIfAbsent(mechanics, "consumable", "misc", "Legacy consumable behavior (pre-1.21.2)", Map.of());
@@ -1039,14 +1070,7 @@ public class SchemaGenerator {
         addMechanicIfAbsent(mechanics, "itemtype", "misc", "Define item type behavior",
                 Map.of("type", prop("string", "Item type identifier", null, null)));
 
-        addMechanicIfAbsent(mechanics, "misc", "misc", "Miscellaneous properties",
-                Map.of(
-                        "disable_vanilla_interactions", prop("boolean", "Deny vanilla right-click, consume, and bow-shoot behavior", null, false),
-                        "can_strip_logs", prop("boolean", "Let this item strip logs", null, false),
-                        "piglins_ignore_when_equipped", prop("boolean", "Piglins ignore a player who has this item equipped", null, false),
-                        "compostable", prop("boolean", "This item can be composted", null, false),
-                        "prevent_renaming", prop("boolean", "Whether item renaming in anvils is prevented", null, false),
-                        "allow_in_vanilla_recipes", prop("boolean", "Allow this item in vanilla recipes", null, false)));
+        addMechanicIfAbsent(mechanics, "misc", "misc", "Miscellaneous properties", annotatedProperties(MiscMechanicFactory.class));
 
         return mechanics;
     }
@@ -1064,6 +1088,13 @@ public class SchemaGenerator {
         }
 
         mechanics.add(id, mechanic);
+    }
+
+    private static Map<String, JsonObject> annotatedProperties(Class<? extends MechanicFactory> factoryClass) {
+        Map<String, JsonObject> properties = new LinkedHashMap<>();
+        for (MechanicConfigProperty property : MechanicFactory.scanConfigProperties(factoryClass))
+            properties.put(property.name(), convertPropertyToJson(property));
+        return properties;
     }
 
     /**
@@ -1115,7 +1146,7 @@ public class SchemaGenerator {
 
         // Type mapping
         String type = switch (prop.type()) {
-            case STRING -> "string";
+            case STRING, STRING_OR_NUMBER -> "string";
             case INTEGER -> "integer";
             case DOUBLE -> "number";
             case BOOLEAN -> "boolean";
@@ -1123,9 +1154,10 @@ public class SchemaGenerator {
             case OBJECT, OBJECT_OR_NUMBER -> "object";
             case ENUM -> "string";
         };
-        if (prop.type() == MechanicConfigProperty.Type.OBJECT_OR_NUMBER) {
+        if (prop.type() == MechanicConfigProperty.Type.OBJECT_OR_NUMBER
+                || prop.type() == MechanicConfigProperty.Type.STRING_OR_NUMBER) {
             JsonArray types = new JsonArray();
-            types.add("object");
+            types.add(type);
             types.add("number");
             json.add("type", types);
         } else json.addProperty("type", type);
@@ -1238,6 +1270,10 @@ public class SchemaGenerator {
         JsonObject textures = new JsonObject();
         textures.addProperty("description", "Texture paths for model generation");
         JsonArray oneOf = new JsonArray();
+        JsonObject stringType = new JsonObject();
+        stringType.addProperty("type", "string");
+        stringType.addProperty("description", "Single texture path");
+        oneOf.add(stringType);
         JsonObject arrayType = new JsonObject();
         arrayType.addProperty("type", "array");
         arrayType.addProperty("description", "List of texture paths for layered 2D items");

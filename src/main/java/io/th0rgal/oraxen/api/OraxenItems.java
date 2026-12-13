@@ -24,6 +24,7 @@ import org.bukkit.inventory.meta.components.JukeboxPlayableComponent;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
+import io.th0rgal.oraxen.mechanics.provided.misc.custom.CustomMechanic;
 import io.th0rgal.oraxen.mechanics.provided.combat.trident.TridentMechanicFactory;
 import io.th0rgal.oraxen.mechanics.provided.gameplay.furniture.FurnitureModelData;
 import javax.annotation.Nullable;
@@ -45,6 +46,7 @@ public class OraxenItems {
             var tridentFactory = TridentMechanicFactory.get();
             if (tridentFactory != null) tridentFactory.clearMechanics();
             VariationRegistry.resetSessionReservations();
+            CustomMechanic.unregisterListeners();
             ItemLoader.MODEL_DATAS_BY_ID.clear();
             ModelData.DATAS.clear();
             OraxenPlugin.get().getConfigsManager().assignAllUsedModelDatas();
@@ -88,6 +90,13 @@ public class OraxenItems {
                 loadedItems.addAll(subMap.keySet());
             }
             ensureComponentDataHandled(loadedMap, loadedItemsById);
+            loadedItemsById.forEach((id, builder) -> {
+                var remainder = builder != null && builder.hasOraxenMeta() ? builder.getOraxenMeta().getCraftRemainder() : null;
+                if (remainder != null && remainder.oraxenId() != null && !loadedItemsById.containsKey(remainder.oraxenId())) {
+                    Logs.logWarning("craft_remainder for item \"" + id + "\" references unknown Oraxen item: " + remainder.oraxenId());
+                    builder.getOraxenMeta().setCraftRemainder(null);
+                }
+            });
             // Allocate render model data during item loading, before Folia regions or async
             // pack generation can request furniture variants concurrently.
             for (String itemId : loadedItemsById.keySet()) {
@@ -190,20 +199,31 @@ public class OraxenItems {
     }
 
     public static List<ItemStack> getItemStacksByName(final List<List<String>> lists) {
-        return lists.stream().flatMap(list -> {
-            final ItemStack[] itemStack = new ItemStack[] { new ItemStack(Material.AIR) };
-            list.stream().map(line -> line.split(":")).forEach(param -> {
+        return lists.stream().map(list -> {
+            ItemStack itemStack = new ItemStack(Material.AIR);
+            int amount = 0;
+            for (String line : list) {
+                String[] param = line.split(":", 2);
+                if (param.length < 2) {
+                    Logs.logWarning("Skipping item line \"" + param[0] + "\" without a \"key:value\" format.");
+                    continue;
+                }
                 switch (param[0].toLowerCase(Locale.ROOT)) {
                     case "type" -> {
                         if (exists(param[1]))
-                            itemStack[0] = getItemById(param[1]).build().clone();
+                            itemStack = getItemById(param[1]).build().clone();
                         else
                             Message.ITEM_NOT_FOUND.log(AdventureUtils.tagResolver("item", param[1]));
                     }
-                    case "amount" -> itemStack[0].setAmount(NumberUtils.toInt(param[1], 1));
+                    case "amount" -> {
+                        int parsed = NumberUtils.toInt(param[1], 0);
+                        if (parsed > 0) amount = parsed;
+                        else Logs.logWarning("Ignoring invalid item amount \"" + param[1] + "\", it must be greater than 0.");
+                    }
                 }
-            });
-            return Stream.of(itemStack[0]);
+            }
+            if (amount > 0) itemStack.setAmount(amount);
+            return itemStack;
         }).toList();
     }
 
@@ -217,7 +237,8 @@ public class OraxenItems {
     }
 
     public static Map<String, ItemBuilder> getEntriesAsMap() {
-        return entryStream().collect(Collectors.toMap(Entry::getKey, Entry::getValue));
+        return entryStream().collect(Collectors.toMap(Entry::getKey, Entry::getValue, (first, duplicate) -> first,
+                LinkedHashMap::new));
     }
 
     public static Set<Entry<String, ItemBuilder>> getEntries() {

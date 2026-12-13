@@ -4,20 +4,15 @@ import io.th0rgal.oraxen.api.OraxenFurniture;
 import io.th0rgal.oraxen.api.OraxenItems;
 import io.th0rgal.oraxen.api.events.furniture.OraxenFurnitureBreakEvent;
 import io.th0rgal.oraxen.api.events.furniture.OraxenFurnitureInteractEvent;
-import io.th0rgal.oraxen.configs.AppearanceMode;
 import io.th0rgal.oraxen.configs.Message;
 import io.th0rgal.oraxen.items.ItemBuilder;
-import io.th0rgal.oraxen.items.OraxenMeta;
 import io.th0rgal.oraxen.mechanics.provided.gameplay.furniture.FurnitureFactory;
 import io.th0rgal.oraxen.mechanics.provided.gameplay.furniture.FurnitureMechanic;
 import io.th0rgal.oraxen.utils.AdventureUtils;
 import io.th0rgal.oraxen.utils.ItemUtils;
 import io.th0rgal.oraxen.utils.MusicDiscHelpers;
-import io.th0rgal.oraxen.utils.VersionUtil;
 import net.kyori.adventure.text.Component;
 import org.bukkit.GameMode;
-import org.bukkit.Location;
-import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -30,7 +25,6 @@ import org.bukkit.persistence.PersistentDataContainer;
 
 import javax.annotation.Nullable;
 import java.util.List;
-import java.util.Locale;
 
 public class JukeboxListener implements Listener {
 
@@ -89,7 +83,6 @@ public class JukeboxListener implements Listener {
     private boolean insertAndPlayDisc(Entity baseEntity, ItemStack disc, @Nullable Player player) {
         PersistentDataContainer pdc = baseEntity.getPersistentDataContainer();
         FurnitureMechanic furnitureMechanic = OraxenFurniture.getFurnitureMechanic(baseEntity);
-        Location loc = baseEntity.getLocation().toCenterLocation();
 
         if (furnitureMechanic == null || !furnitureMechanic.isJukebox())
             return false;
@@ -126,28 +119,11 @@ public class JukeboxListener implements Listener {
         ItemBuilder itemBuilder = OraxenItems.getItemById(itemId);
         if (itemBuilder == null) return;
 
-        // Try new Pack.models system first (1.21.2+)
-        if (jukebox.hasActiveModel() && VersionUtil.atOrAbove("1.21.2") && AppearanceMode.isItemPropertiesEnabled()) {
-            OraxenMeta meta = itemBuilder.getOraxenMeta();
-            if (meta != null && meta.hasAdditionalModels()) {
-                String activeModelKey = jukebox.getActiveModel();
-                if (meta.getAdditionalModel(activeModelKey) != null) {
-                    // Get the current furniture item and swap its model
-                    ItemStack furnitureItem = FurnitureMechanic.getFurnitureItem(baseEntity);
-                    if (furnitureItem != null) {
-                        ItemMeta itemMeta = furnitureItem.getItemMeta();
-                        if (itemMeta != null) {
-                            NamespacedKey modelKey = active
-                                    ? new NamespacedKey("oraxen", itemId + "/" + activeModelKey)
-                                    : new NamespacedKey("oraxen", itemId);
-                            itemMeta.setItemModel(modelKey);
-                            furnitureItem.setItemMeta(itemMeta);
-                            FurnitureMechanic.setFurnitureItem(baseEntity, furnitureItem);
-                        }
-                    }
-                    return;
-                }
-            }
+        if (furnitureMechanic.hasJukeboxActiveModel()) {
+            ItemStack furnitureItem = FurnitureMechanic.getFurnitureItem(baseEntity);
+            if (furnitureItem != null)
+                FurnitureMechanic.setFurnitureItem(baseEntity, furnitureMechanic.applyAppearance(baseEntity, furnitureItem));
+            return;
         }
 
         // Fallback to legacy active_stage system
@@ -158,7 +134,7 @@ public class JukeboxListener implements Listener {
                     FurnitureMechanic.setFurnitureItem(baseEntity, activeBuilder.build());
                 }
             } else {
-                FurnitureMechanic.setFurnitureItem(baseEntity, itemBuilder.build());
+                FurnitureMechanic.setFurnitureItem(baseEntity, furnitureMechanic.applyAppearance(baseEntity, itemBuilder.build()));
             }
         }
     }
@@ -182,14 +158,5 @@ public class JukeboxListener implements Listener {
             applyActiveModel(baseEntity, furnitureMechanic, jukebox, false);
         }
         return true;
-    }
-
-    @Nullable
-    private NamespacedKey getSongFromDisc(ItemStack disc) {
-        if (VersionUtil.atOrAbove("1.21") && disc.hasItemMeta() && disc.getItemMeta().hasJukeboxPlayable()) {
-            return disc.getItemMeta().getJukeboxPlayable().getSongKey();
-        } else {
-            return NamespacedKey.minecraft("music_disc." + disc.getType().toString().toLowerCase(Locale.ROOT).split("music_disc_")[1]);
-        }
     }
 }
