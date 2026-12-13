@@ -110,7 +110,16 @@ public class BrewingLoader extends RecipeLoader {
         RecipeChoice container = brewingChoice(recipe.container());
         RecipeChoice ingredient = brewingChoice(recipe.ingredient());
         Constructor<?> constructor = nativeConstructor();
-        if (constructor == null) return new PotionMix(recipe.key(), recipe.result(), container, ingredient);
+        if (constructor == null) {
+            try {
+                Class<?> potionMix = Class.forName("io.papermc.paper.potion.PotionMix");
+                return potionMix.getConstructor(
+                        NamespacedKey.class, ItemStack.class, RecipeChoice.class, RecipeChoice.class)
+                        .newInstance(recipe.key(), recipe.result(), container, ingredient);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Cannot create legacy potion mix " + recipe.key(), cause(e));
+            }
+        }
         requireOwnedKey(recipe.key());
         try {
             return constructor.newInstance(recipe.key(), recipe.result(), container, ingredient);
