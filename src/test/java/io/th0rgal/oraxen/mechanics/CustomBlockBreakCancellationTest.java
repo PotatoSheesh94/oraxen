@@ -36,6 +36,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
+import org.mockito.MockedConstruction;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -47,6 +48,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -201,7 +203,8 @@ class CustomBlockBreakCancellationTest extends MechanicTestSupport {
             when(Bukkit.getServer().getPluginManager()).thenReturn(mock(PluginManager.class));
         }
 
-        try (MockedStatic<OraxenBlocks> blocks = mockStatic(OraxenBlocks.class, CALLS_REAL_METHODS);
+        try (MockedConstruction<ItemStack> itemStacks = mockConstruction(ItemStack.class);
+                MockedStatic<OraxenBlocks> blocks = mockStatic(OraxenBlocks.class, CALLS_REAL_METHODS);
                 MockedStatic<BlockHelpers> helpers = mockStatic(BlockHelpers.class)) {
             blocks.when(() -> OraxenBlocks.isOraxenNoteBlock(block)).thenReturn(true);
             blocks.when(() -> OraxenBlocks.getNoteBlockMechanic(block)).thenReturn(mechanic);
@@ -231,7 +234,8 @@ class CustomBlockBreakCancellationTest extends MechanicTestSupport {
         when(block.getLocation()).thenReturn(location);
         when(location.getBlock()).thenReturn(block);
 
-        try (MockedStatic<OraxenBlocks> blocks = mockStatic(OraxenBlocks.class, CALLS_REAL_METHODS);
+        try (MockedConstruction<ItemStack> itemStacks = mockConstruction(ItemStack.class);
+                MockedStatic<OraxenBlocks> blocks = mockStatic(OraxenBlocks.class, CALLS_REAL_METHODS);
                 MockedStatic<BlockHelpers> helpers = mockStatic(BlockHelpers.class)) {
             if (material == Material.NOTE_BLOCK) {
                 Block above = mock(Block.class);
