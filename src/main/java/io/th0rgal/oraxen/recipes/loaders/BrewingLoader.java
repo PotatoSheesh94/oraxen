@@ -1,6 +1,5 @@
 package io.th0rgal.oraxen.recipes.loaders;
 
-import io.papermc.paper.potion.PotionMix;
 import io.th0rgal.oraxen.recipes.RecipeBrewing;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
@@ -69,7 +68,7 @@ public class BrewingLoader extends RecipeLoader {
         if (staging == null) throw new IllegalStateException("Brewing reload has not begun");
         // Crafting recipes registered earlier in this reload can take a native brewing key.
         staging.forEach((key, recipe) -> {
-            if (!(recipe instanceof PotionMix)) requireOwnedKey(key);
+            if (!isLegacyPotionMix(recipe)) requireOwnedKey(key);
         });
         Map<NamespacedKey, Object> previous = new LinkedHashMap<>(registered);
         clearRegistered();
@@ -138,22 +137,38 @@ public class BrewingLoader extends RecipeLoader {
 
     private static RecipeChoice brewingChoice(RecipeChoice choice) {
         try {
-            Method factory = PotionMix.class.getMethod("createPredicateChoice", Predicate.class);
-            return (RecipeChoice) factory.invoke(null, (Predicate<ItemStack>) choice::test);
-        } catch (NoSuchMethodException e) {
-            // Early Paper versions only convert concrete exact and material choices.
-            if (choice.getClass() == RecipeChoice.ExactChoice.class
-                    || choice.getClass() == RecipeChoice.MaterialChoice.class) return choice;
-            throw new IllegalArgumentException("This Paper version does not support brewing ingredient predicates", e);
+            Method factory = RecipeChoice.class.getMethod("predicateChoice", Predicate.class, ItemStack.class);
+            return (RecipeChoice) factory.invoke(null, (Predicate<ItemStack>) choice::test, choice.getItemStack());
+        } catch (NoSuchMethodException modernUnavailable) {
+            // Older Paper builds expose predicate choices through PotionMix instead.
+            try {
+                Class<?> potionMix = Class.forName("io.papermc.paper.potion.PotionMix");
+                Method legacyFactory = potionMix.getMethod("createPredicateChoice", Predicate.class);
+                return (RecipeChoice) legacyFactory.invoke(null, (Predicate<ItemStack>) choice::test);
+            } catch (ReflectiveOperationException legacyUnavailable) {
+                if (choice.getClass() == RecipeChoice.ExactChoice.class
+                        || choice.getClass() == RecipeChoice.MaterialChoice.class) return choice;
+                throw new IllegalArgumentException(
+                        "This Paper version does not support brewing ingredient predicates", legacyUnavailable);
+            }
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Cannot create brewing predicate", cause(e));
         }
     }
 
+    private static boolean isLegacyPotionMix(Object recipe) {
+        return recipe.getClass().getName().equals("io.papermc.paper.potion.PotionMix");
+    }
+
     private static void add(Object recipe) {
         // Let the server own timing, fuel, bottle matching and reagent consumption.
-        if (recipe instanceof PotionMix mix) Bukkit.getPotionBrewer().addPotionMix(mix);
-        else if (!Bukkit.addRecipe((Recipe) recipe))
+        if (isLegacyPotionMix(recipe)) {
+            try {
+                Bukkit.getPotionBrewer().addPotionMix(recipe);
+            } catch (RuntimeException e) {
+                throw e;
+            }
+        } else if (!Bukkit.addRecipe((Recipe) recipe))
             throw new IllegalStateException("Server rejected native brewing recipe");
     }
 
