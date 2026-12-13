@@ -24,7 +24,7 @@ placeholderapi = { module = "me.clip:placeholderapi", version = "2.12.3" }
 
 # MythicMobs https://git.lumine.io/mythiccraft/MythicMobs/-/wikis/API
 # Repo: https://mvn.lumine.io/repository/maven-public/
-mythicmobs = { module = "io.lumine:Mythic-Dist", version = "5.7.0-SNAPSHOT" }
+mythicmobs = { module = "io.lumine:Mythic-Dist", version = "5.14.0" }
 # https://git.lumine.io/mythiccraft/mythiccrucible
 # Repo: https://mvn.lumine.io/repository/maven-public/
 mythic-crucible = { module = "io.lumine:MythicCrucible-API", version = "2.2.0-SNAPSHOT" }
@@ -36,7 +36,7 @@ mythic-lib-dist = { module = "io.lumine:MythicLib-dist", version = "1.7.1-SNAPSH
 
 # WorldEdit / WorldGuard https://worldedit.enginehub.org/en/latest/api/
 # Repo: https://maven.enginehub.org/repo/
-worldedit-bukkit = { module = "com.sk89q.worldedit:worldedit-bukkit", version = "7.4.6" }
+worldedit-bukkit = { module = "com.sk89q.worldedit:worldedit-bukkit", version = "7.4.7-beta-01" }
 worldguard-bukkit = { module = "com.sk89q.worldguard:worldguard-bukkit", version = "7.0.21" }
 
 # ModelEngine https://git.lumine.io/mythiccraft/model-engine-4/-/wikis/API
