@@ -9,6 +9,7 @@ import io.th0rgal.oraxen.mechanics.provided.gameplay.noteblock.NoteBlockMechanic
 import io.th0rgal.oraxen.nms.NMSHandler;
 import io.th0rgal.oraxen.nms.NMSHandlers;
 import io.th0rgal.oraxen.utils.blocksounds.BlockSounds;
+import net.kyori.adventure.key.Key;
 import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -315,6 +316,12 @@ public class BlockHelpers {
         @Override
         public PersistentDataAdapterContext getAdapterContext() {
             return pdc.getAdapterContext();
+        }
+
+        @Nullable
+        @Override
+        public PersistentDataType<?, ?> getPrimitiveStorageType(@NotNull Key key) {
+            return pdc.getPrimitiveStorageType(key);
         }
 
         @Override
