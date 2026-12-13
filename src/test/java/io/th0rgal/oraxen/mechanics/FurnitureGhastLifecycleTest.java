@@ -16,6 +16,7 @@ import java.lang.reflect.Method;
 import java.util.List;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -53,7 +54,7 @@ class FurnitureGhastLifecycleTest extends MechanicTestSupport {
         when(ghast.getEntityId()).thenReturn(42);
         PersistentDataContainer data = mock(PersistentDataContainer.class);
         when(ghast.getPersistentDataContainer()).thenReturn(data);
-        when(data.has(any())).thenReturn(true);
+        when(data.has(any(NamespacedKey.class))).thenReturn(true);
         World world = mock(World.class);
         when(world.getEntitiesByClass(HappyGhast.class)).thenReturn(List.of(ghast));
         NMSHandler handler = mock(NMSHandler.class);
@@ -82,7 +83,7 @@ class FurnitureGhastLifecycleTest extends MechanicTestSupport {
             when(unload.getCause()).thenReturn(EntityRemoveEvent.Cause.UNLOAD);
             removed.invoke(listener, unload);
             verify(handler).untrackFurnitureHitbox(ghast);
-            verify(data, never()).remove(any());
+            verify(data, never()).remove(any(NamespacedKey.class));
 
             Method activate = type.getDeclaredMethod("activate", Entity.class);
             activate.setAccessible(true);
