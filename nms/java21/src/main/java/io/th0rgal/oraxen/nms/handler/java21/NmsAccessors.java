@@ -10,6 +10,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.ClientboundUpdateTagsPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
 import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
 import net.minecraft.resources.RegistryOps;
@@ -155,8 +156,20 @@ final class NmsAccessors {
         return (Optional<DataComponentType<?>>) registryOptional.invoke(BuiltInRegistries.DATA_COMPONENT_TYPE, identifier(id));
     }
 
-    static EntityType<?> entityType(String id) throws ReflectiveOperationException {
-        return (EntityType<?>) registryValue.invoke(BuiltInRegistries.ENTITY_TYPE, identifier(id));
+    static EntityType<?> entityType(String id) {
+        try {
+            return (EntityType<?>) registryValue.invoke(BuiltInRegistries.ENTITY_TYPE, identifier(id));
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Failed to resolve entity type " + id, error);
+        }
+    }
+
+    static int chunkX(ClientboundLevelChunkWithLightPacket packet) {
+        return packet.getX();
+    }
+
+    static int chunkZ(ClientboundLevelChunkWithLightPacket packet) {
+        return packet.getZ();
     }
 
     static SoundEvent createSoundEvent(String id) throws ReflectiveOperationException {
