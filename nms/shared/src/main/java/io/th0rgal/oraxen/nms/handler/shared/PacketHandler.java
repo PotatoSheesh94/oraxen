@@ -40,7 +40,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.EntityType;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
@@ -221,7 +220,7 @@ final class PacketHandler {
         List<Packet<? super ClientGamePacketListener>> packets = null;
         for (int id : packet.getPassengers()) {
             var hitbox = furnitureHitboxes.get(id);
-            if (hitbox == null || hitbox.getType() != EntityType.SHULKER) continue;
+            if (hitbox == null || hitbox.getType() != NmsAccessors.entityType("minecraft:shulker")) continue;
             List<SynchedEntityData.DataValue<?>> values = hitbox.getEntityData().getNonDefaultValues();
             if (values == null) continue;
             if (packets == null) packets = new ArrayList<>(List.of(packet));
