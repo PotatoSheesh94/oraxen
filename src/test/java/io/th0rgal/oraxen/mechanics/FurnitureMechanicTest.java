@@ -305,16 +305,16 @@ class FurnitureMechanicTest extends MechanicTestSupport {
     @Test
     void replacesInvalidDisplayPropertiesWithSafeDefaults() {
         ConfigurationSection section = mechanicSection("furniture", "type", "DISPLAY_ENTITY");
-        section.set("properties.scale.x", Double.NaN);
-        section.set("properties.translation.y", Double.POSITIVE_INFINITY);
+        section.set("properties.scale", "NaN,1,1");
+        section.set("properties.translation", "0,Infinity,0");
         section.set("properties.displayWidth", Double.NEGATIVE_INFINITY);
         section.set("properties.shadow_strength", 2.0);
         section.set("properties.interpolation_duration", -1);
         section.set("properties.brightness.block_light", 100);
         FurnitureMechanic mechanic = new FurnitureMechanic(mechanicFactory(), section);
 
-        assertEquals(1.0f, mechanic.getDisplayEntityProperties().getScale().x());
-        assertEquals(0.0f, mechanic.getDisplayEntityProperties().getTranslation().y());
+        assertFalse(mechanic.getDisplayEntityProperties().hasScale());
+        assertFalse(mechanic.getDisplayEntityProperties().hasTranslation());
         assertEquals(0.0f, mechanic.getDisplayEntityProperties().getDisplayWidth());
         assertFalse(mechanic.getDisplayEntityProperties().hasShadowStrength());
         assertFalse(mechanic.getDisplayEntityProperties().hasInterpolationDuration());
@@ -324,8 +324,8 @@ class FurnitureMechanicTest extends MechanicTestSupport {
     @Test
     void ignoresInvalidArmorStandOffsetsAndScales() throws Exception {
         ConfigurationSection section = mechanicSection("furniture", "type", "ARMOR_STAND");
-        section.set("properties.translation.x", Double.NaN);
-        section.set("properties.scale.x", 0.0);
+        section.set("properties.translation", "NaN,0,0");
+        section.set("properties.scale", "0,1,1");
         FurnitureMechanic mechanic = new FurnitureMechanic(mechanicFactory(), section);
 
         var field = FurnitureMechanic.class.getDeclaredField("armorStandProperties");
