@@ -5,6 +5,7 @@ import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.recipes.loaders.BrewingLoader;
 import io.th0rgal.oraxen.recipes.loaders.RecipeLoader;
 import org.bukkit.Bukkit;
+import org.bukkit.Keyed;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -79,7 +80,7 @@ class RecipeBrewingTest {
             Map<NamespacedKey, Recipe> live = new LinkedHashMap<>();
             bukkit.when(() -> Bukkit.addRecipe(any(Recipe.class))).thenAnswer(call -> {
                 Recipe recipe = call.getArgument(0);
-                if (recipe.getKey().equals(key("rejected"))) throw new IllegalArgumentException("rejected");
+                if (((Keyed) recipe).getKey().equals(key("rejected"))) throw new IllegalArgumentException("rejected");
                 live.put(recipe.getKey(), recipe);
                 return true;
             });
