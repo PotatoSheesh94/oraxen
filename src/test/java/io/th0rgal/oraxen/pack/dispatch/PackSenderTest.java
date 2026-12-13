@@ -86,9 +86,9 @@ class PackSenderTest {
         when(player.getUniqueId()).thenReturn(playerId);
         when(event.getPlayer()).thenReturn(player);
 
-        PackSender.sendResourcePack(audience, playerId, previousPackId, mock(ResourcePackRequest.class));
+        PackSender.sendResourcePack(audience, playerId, previousPackId, resourcePackRequest(previousPackId));
         new PackLoadingManager().onPlayerQuit(event);
-        PackSender.sendResourcePack(audience, playerId, updatedPackId, mock(ResourcePackRequest.class));
+        PackSender.sendResourcePack(audience, playerId, updatedPackId, resourcePackRequest(updatedPackId));
 
         verify(audience, never()).removeResourcePacks(any(UUID.class), any(UUID[].class));
     }
