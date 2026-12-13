@@ -2,6 +2,8 @@ package io.th0rgal.oraxen.mechanics;
 
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
+import io.papermc.paper.registry.TypedKey;
+import net.kyori.adventure.key.Key;
 import org.bukkit.Color;
 import org.bukkit.GameEvent;
 import org.bukkit.Keyed;
@@ -107,6 +109,12 @@ public class TestRegistryAccess implements RegistryAccess {
 
                     @Override
                     public int getVibrationLevel() { return 0; }
+
+                    @Override
+                    public boolean is(TypedKey<GameEvent> typedKey) { return is(typedKey.key()); }
+
+                    @Override
+                    public boolean is(Key otherKey) { return key.asString().equals(otherKey.asString()); }
 
                     @Override
                     public boolean is(TagKey<GameEvent> tagKey) { return false; }
@@ -246,6 +254,16 @@ public class TestRegistryAccess implements RegistryAccess {
         @Override
         public NamespacedKey getKey() {
             return key;
+        }
+
+        @Override
+        public boolean is(TypedKey<PotionEffectType> typedKey) {
+            return is(typedKey.key());
+        }
+
+        @Override
+        public boolean is(Key otherKey) {
+            return key.asString().equals(otherKey.asString());
         }
 
         @Override
