@@ -133,8 +133,8 @@ final class NmsAccessors {
     }
 
     private static final class ChunkAccessors {
-        private static final MethodHandle X = find(ClientboundLevelChunkWithLightPacket.class, "x", "getX");
-        private static final MethodHandle Z = find(ClientboundLevelChunkWithLightPacket.class, "z", "getZ");
+        private static final MethodHandle X = find(ClientboundLevelChunkWithLightPacket.class, "x", "chunkX", "getX", "getChunkX");
+        private static final MethodHandle Z = find(ClientboundLevelChunkWithLightPacket.class, "z", "chunkZ", "getZ", "getChunkZ");
 
         private static MethodHandle find(Class<?> owner, String... names) {
             for (String name : names) {
