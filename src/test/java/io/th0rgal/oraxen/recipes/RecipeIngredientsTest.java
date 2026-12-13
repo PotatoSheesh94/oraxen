@@ -101,9 +101,12 @@ class RecipeIngredientsTest {
     }
 
     @Test
-    void cookingRefusesBroadFallbackWhenNativePredicatesAreUnavailable() {
+    void nativePredicateCookingChoiceIsUsedWhenPaperSupportsIt() {
         RecipeChoice predicate = RecipeIngredients.choice(List.of(Map.of("minecraft-type", "IRON_ORE"), Map.of("minecraft-type", "GOLD_ORE")));
-        assertThrows(IllegalArgumentException.class, () -> RecipeIngredients.cookingChoice(predicate));
+        RecipeChoice cooking = RecipeIngredients.cookingChoice(predicate);
+        assertTrue(cooking.test(new ItemStack(Material.IRON_ORE)));
+        assertTrue(cooking.test(new ItemStack(Material.GOLD_ORE)));
+        assertFalse(cooking.test(new ItemStack(Material.COAL)));
     }
 
     @Test
