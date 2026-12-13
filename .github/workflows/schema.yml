@@ -171,7 +171,7 @@ jobs:
           python3 -c "import json; d=json.load(open('schemas/oraxen-schema.json')); print('Keys:', list(d.keys())); print('Enums:', len(d.get('enums',{}))); print('Mechanics:', len(d.get('mechanics',{})))"
 
       - name: Upload schema as artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: oraxen-schema-${{ steps.version.outputs.version }}
           path: schemas/
