@@ -18,7 +18,7 @@ val pluginPath = project.findProperty("oraxen_plugin_path")?.toString()
 val devPluginPath = project.findProperty("oraxen_dev_plugin_path")?.toString()
 val foliaPluginPath = project.findProperty("oraxen_folia_plugin_path")?.toString()
 val pluginVersion: String by project
-val runServerVersion = findProperty("mcVersion") as String? ?: "26.1.2"
+val runServerVersion = findProperty("mcVersion") as String? ?: "26.4"
 val runServerMajorVersion = Regex("""^\D*(?:1\.)?(\d+)""")
     .find(runServerVersion)
     ?.groupValues
@@ -116,7 +116,7 @@ allprojects {
 
 
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
+    compileOnly("io.papermc.paper:paper-api:26.4.build.+")
     // runtime libraries resolved by OraxenPluginLoader via paper-libraries.json
     paperLibrary(oraxenLibs.bundles.libraries.bukkit) {
         exclude("org.jetbrains", "annotations")
@@ -149,7 +149,7 @@ dependencies {
         exclude("software.amazon.awssdk", "netty-nio-client")
     }
     testRuntimeOnly(oraxenLibs.aws.url.connection)
-    testImplementation("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
+    testImplementation("io.papermc.paper:paper-api:26.4.build.+")
     testImplementation("org.junit.jupiter:junit-jupiter:5.14.5")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testImplementation("org.mockito:mockito-core:5.25.0")
@@ -177,8 +177,12 @@ dependencies {
 
 java {
     toolchain {
-        languageVersion.set(JavaLanguageVersion.of(21))
+        languageVersion.set(JavaLanguageVersion.of(25))
     }
+    // Compile with JDK 25 to read Paper 26.4, but keep shared Oraxen classes
+    // at Java 21 bytecode for the Java 21 NMS module and older servers.
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
 }
 
 
@@ -194,6 +198,7 @@ tasks {
 
     compileJava {
         options.encoding = Charsets.UTF_8.name()
+        options.release.set(21)
     }
 
     test {
