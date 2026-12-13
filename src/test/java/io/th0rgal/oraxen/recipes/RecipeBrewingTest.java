@@ -44,6 +44,7 @@ class RecipeBrewingTest {
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             PotionBrewer brewer = mock(PotionBrewer.class);
             bukkit.when(Bukkit::getPotionBrewer).thenReturn(brewer);
+            when(brewer.addPotionMix(any())).thenReturn(true);
             List<NamespacedKey> removed = new ArrayList<>();
             doAnswer(call -> {
                 removed.add(call.getArgument(0));
@@ -83,7 +84,7 @@ class RecipeBrewingTest {
                 PotionMix mix = call.getArgument(0);
                 if (mix.getKey().equals(key("rejected"))) throw new IllegalArgumentException("rejected");
                 live.put(mix.getKey(), mix);
-                return null;
+                return true;
             }).when(brewer).addPotionMix(any());
             doAnswer(call -> {
                 live.remove(call.getArgument(0));
@@ -115,7 +116,7 @@ class RecipeBrewingTest {
             PotionBrewer brewer = mock(PotionBrewer.class);
             bukkit.when(Bukkit::getPotionBrewer).thenReturn(brewer);
             Map<NamespacedKey, PotionMix> live = new LinkedHashMap<>();
-            doAnswer(call -> { live.put(call.<PotionMix>getArgument(0).getKey(), call.getArgument(0)); return null; })
+            doAnswer(call -> { live.put(call.<PotionMix>getArgument(0).getKey(), call.getArgument(0)); return true; })
                     .when(brewer).addPotionMix(any());
             doAnswer(call -> { live.remove(call.getArgument(0)); return null; })
                     .when(brewer).removePotionMix(any());
