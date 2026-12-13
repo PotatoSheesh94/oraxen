@@ -108,7 +108,7 @@ public class DisplayEntityProperties {
             Logs.logError("Invalid furniture property '" + key + "' for: <gold>" + itemID);
             return null;
         }
-        return value == 0 ? null : (float) value;
+        return (float) value;
     }
 
     private static float nonNegativeFloatValue(ConfigurationSection section, String key, String itemID) {
@@ -128,7 +128,7 @@ public class DisplayEntityProperties {
             Logs.logError("Ignoring negative furniture property '" + key + "' for: <gold>" + itemID);
             return null;
         }
-        return value == 0 ? null : value;
+        return value;
     }
 
     @Nullable
