@@ -7,7 +7,7 @@ plugins {
     id("java")
     //id("com.github.johnrengelman.shadow") version "8.1.1"
     id("xyz.jpenilla.run-paper") version "3.1.0"
-    id("net.minecrell.plugin-yml.paper") version "0.6.0" // Generates paper-plugin.yml
+    id("de.eldoria.plugin-yml.paper") version "0.9.0" // Generates paper-plugin.yml
     id("io.papermc.paperweight.userdev") version "2.0.0-beta.24" apply false
     id("com.gradleup.shadow") version "9.6.1"
     id("maven-publish")
