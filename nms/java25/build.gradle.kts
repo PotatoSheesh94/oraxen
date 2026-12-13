@@ -9,7 +9,7 @@ apply(from = rootProject.file("nms/shared/sources.gradle.kts"))
 // This module may reference APIs that require the 26.x dev bundle and Java 25 bytecode.
 dependencies {
     compileOnly(rootProject)
-    paperweight.paperDevBundle("26.1.2.build.5-alpha")
+    paperweight.paperDevBundle("26.4.build.+")
 }
 
 tasks {
