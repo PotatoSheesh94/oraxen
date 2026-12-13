@@ -1,5 +1,6 @@
 package io.th0rgal.oraxen.recipes;
 
+import io.papermc.paper.potion.PotionMix;
 import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.recipes.loaders.BrewingLoader;
 import io.th0rgal.oraxen.recipes.loaders.RecipeLoader;
@@ -141,8 +142,8 @@ class RecipeBrewingTest {
     private static NamespacedKey key(String name) { return new NamespacedKey("oraxen", name); }
 
     private static RecipeBrewing recipe(String name) {
-        return new RecipeBrewing(key(name), org.bukkit.inventory.RecipeChoice.exactChoice(item(Material.POTION)),
-                org.bukkit.inventory.RecipeChoice.exactChoice(item(Material.REDSTONE)), item(Material.DIAMOND));
+        return new RecipeBrewing(key(name), PotionMix.createPredicateChoice(item -> item.getType() == Material.POTION),
+                PotionMix.createPredicateChoice(item -> item.getType() == Material.REDSTONE), item(Material.DIAMOND));
     }
 
     private static ItemStack item(Material material) {
