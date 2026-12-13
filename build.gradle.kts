@@ -214,6 +214,13 @@ tasks {
     }
 
     test {
+        testLogging {
+            events("failed")
+            exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+            showExceptions = true
+            showCauses = true
+            showStackTraces = true
+        }
         useJUnitPlatform {
             if (!project.hasProperty("runVersionLoadingTest")) {
                 excludeTags("version-loading")
