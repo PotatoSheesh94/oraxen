@@ -139,7 +139,7 @@ public class DisplayEntityProperties {
             Logs.logError("Furniture property '" + key + "' must be between " + min + " and " + max + " for: <gold>" + itemID);
             return null;
         }
-        return value == 0 ? null : (float) value;
+        return (float) value;
     }
 
     //public boolean hasGlowColor() { return glowColor != null; }
