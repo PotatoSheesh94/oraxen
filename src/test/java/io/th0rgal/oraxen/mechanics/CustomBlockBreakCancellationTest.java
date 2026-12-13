@@ -62,9 +62,6 @@ class CustomBlockBreakCancellationTest extends MechanicTestSupport {
             when(tag.getValues()).thenReturn(Set.of());
             return tag;
         });
-        ItemStack emptyStack = mock(ItemStack.class);
-        when(emptyStack.getType()).thenReturn(Material.AIR);
-        when(Bukkit.getServer().getUnsafe().createEmptyStack()).thenReturn(emptyStack);
         Class.forName(BlockHelpers.class.getName());
     }
 
