@@ -10,7 +10,6 @@ plugins {
     id("io.papermc.paperweight.userdev") version "2.0.0-beta.21" apply false
     id("com.gradleup.shadow") version "9.6.1"
     id("maven-publish")
-    id("org.ajoberstar.grgit.service") version "5.3.3"
 }
 
 
@@ -491,8 +490,16 @@ class PublishData(private val project: Project) {
         System.getenv("GITHUB_SHA")?.substring(0, hashLength) ?: "local"
 
     private fun getCheckedOutBranch(): String =
-        System.getenv("GITHUB_REF")?.replace("refs/heads/", "")
-            ?: grgitService.service.get().grgit.branch.current().name
+        System.getenv("GITHUB_REF")?.removePrefix("refs/heads/")?.takeIf { it.isNotBlank() }
+            ?: runCatching {
+                ProcessBuilder("git", "rev-parse", "--abbrev-ref", "HEAD")
+                    .directory(rootDir)
+                    .start()
+                    .let { process ->
+                        val branch = process.inputStream.bufferedReader().use { it.readText().trim() }
+                        if (process.waitFor() == 0 && branch.isNotBlank()) branch else "unknown"
+                    }
+            }.getOrDefault("unknown")
 
     fun getVersion(): String = getVersion(false)
 
