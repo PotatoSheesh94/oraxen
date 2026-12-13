@@ -190,6 +190,9 @@ java {
 // Java 21, but request JVM 25 variants for the root project's compile/test
 // classpaths so Gradle does not reject Paper 26.4 before javac runs.
 configurations.configureEach {
+    // Keep Paper 26.4 and the WorldEdit snapshot aligned with the newest published API builds.
+    resolutionStrategy.cacheDynamicVersionsFor(0, "seconds")
+    resolutionStrategy.cacheChangingModulesFor(0, "seconds")
     if (name.endsWith("Classpath")) {
         attributes {
             attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 25)
