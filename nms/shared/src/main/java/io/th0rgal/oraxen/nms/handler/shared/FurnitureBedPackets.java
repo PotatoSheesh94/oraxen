@@ -424,8 +424,8 @@ final class FurnitureBedPackets {
         List<Packet<? super ClientGamePacketListener>> packets = null;
         UUID worldId = receiver.level().getWorld().getUID();
         UUID receiverId = receiver.getUUID();
-        int chunkX = chunk.getX();
-        int chunkZ = chunk.getZ();
+        int chunkX = NmsAccessors.chunkX(chunk);
+        int chunkZ = NmsAccessors.chunkZ(chunk);
         for (Bed bed : beds.values()) {
             if (!bed.worldId().equals(worldId)) continue;
             boolean self = bed.sleeper() == receiver;
