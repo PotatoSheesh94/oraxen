@@ -32,8 +32,11 @@ class PackSenderTest {
     private final UUID playerId = UUID.randomUUID();
 
     private static ResourcePackRequest resourcePackRequest(UUID id) {
-        ResourcePackInfo info = ResourcePackInfo.resourcePackInfo(
-                id, URI.create("https://example.invalid/" + id + ".zip"), "0000000000000000000000000000000000000000");
+        ResourcePackInfo info = ResourcePackInfo.resourcePackInfo()
+                .id(id)
+                .uri(URI.create("https://example.invalid/" + id + ".zip"))
+                .hash("0000000000000000000000000000000000000000")
+                .build();
         return ResourcePackRequest.resourcePackRequest().packs(info).replace(true).build();
     }
 
