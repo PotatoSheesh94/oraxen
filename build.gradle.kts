@@ -1,4 +1,5 @@
 import java.text.SimpleDateFormat
+import org.gradle.api.attributes.java.TargetJvmVersion
 import java.time.Instant
 import java.util.*
 
@@ -183,6 +184,17 @@ java {
     // at Java 21 bytecode for the Java 21 NMS module and older servers.
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
+}
+
+// Paper 26.4 itself requires Java 25. Keep the shared artifact's bytecode at
+// Java 21, but request JVM 25 variants for the root project's compile/test
+// classpaths so Gradle does not reject Paper 26.4 before javac runs.
+configurations.configureEach {
+    if (name.endsWith("Classpath")) {
+        attributes {
+            attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 25)
+        }
+    }
 }
 
 
