@@ -490,7 +490,8 @@ class PublishData(private val project: Project) {
         System.getenv("GITHUB_SHA")?.substring(0, hashLength) ?: "local"
 
     private fun getCheckedOutBranch(): String =
-        System.getenv("GITHUB_REF")?.removePrefix("refs/heads/")?.takeIf { it.isNotBlank() }
+        System.getenv("GITHUB_HEAD_REF")?.takeIf { it.isNotBlank() }
+            ?: System.getenv("GITHUB_REF")?.removePrefix("refs/heads/")?.takeIf { it.isNotBlank() }
             ?: runCatching {
                 ProcessBuilder("git", "rev-parse", "--abbrev-ref", "HEAD")
                     .directory(rootDir)
