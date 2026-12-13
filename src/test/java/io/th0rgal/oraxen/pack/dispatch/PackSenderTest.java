@@ -1,6 +1,7 @@
 package io.th0rgal.oraxen.pack.dispatch;
 
 import net.kyori.adventure.audience.Audience;
+import net.kyori.adventure.resource.ResourcePackInfo;
 import net.kyori.adventure.resource.ResourcePackRequest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -8,6 +9,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerQuitEvent;
 
 import java.util.UUID;
+import java.net.URI;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -29,6 +31,12 @@ class PackSenderTest {
 
     private final UUID playerId = UUID.randomUUID();
 
+    private static ResourcePackRequest resourcePackRequest(UUID id) {
+        ResourcePackInfo info = ResourcePackInfo.resourcePackInfo(
+                id, URI.create("https://example.invalid/" + id + ".zip"), "0000000000000000000000000000000000000000");
+        return ResourcePackRequest.resourcePackRequest().packs(info).replace(true).build();
+    }
+
     @AfterEach
     void clearPackTracking() {
         PackSender.forgetPack(playerId);
@@ -45,8 +53,8 @@ class PackSenderTest {
         Audience audience = mock(Audience.class);
         UUID previousPackId = UUID.randomUUID();
         UUID updatedPackId = UUID.randomUUID();
-        ResourcePackRequest previousRequest = mock(ResourcePackRequest.class);
-        ResourcePackRequest updatedRequest = mock(ResourcePackRequest.class);
+        ResourcePackRequest previousRequest = resourcePackRequest(previousPackId);
+        ResourcePackRequest updatedRequest = resourcePackRequest(updatedPackId);
 
         PackSender.sendResourcePack(audience, playerId, previousPackId, previousRequest);
         PackSender.sendResourcePack(audience, playerId, updatedPackId, updatedRequest);
@@ -62,8 +70,8 @@ class PackSenderTest {
         Audience audience = mock(Audience.class);
         UUID packId = UUID.randomUUID();
 
-        PackSender.sendResourcePack(audience, playerId, packId, mock(ResourcePackRequest.class));
-        PackSender.sendResourcePack(audience, playerId, packId, mock(ResourcePackRequest.class));
+        PackSender.sendResourcePack(audience, playerId, packId, resourcePackRequest(packId));
+        PackSender.sendResourcePack(audience, playerId, packId, resourcePackRequest(packId));
 
         verify(audience, never()).removeResourcePacks(any(UUID.class), any(UUID[].class));
     }
@@ -90,8 +98,8 @@ class PackSenderTest {
         Audience audience = mock(Audience.class);
         UUID firstPackId = UUID.randomUUID();
         UUID secondPackId = UUID.randomUUID();
-        ResourcePackRequest firstRequest = mock(ResourcePackRequest.class);
-        ResourcePackRequest secondRequest = mock(ResourcePackRequest.class);
+        ResourcePackRequest firstRequest = resourcePackRequest(firstPackId);
+        ResourcePackRequest secondRequest = resourcePackRequest(secondPackId);
         CountDownLatch firstSendStarted = new CountDownLatch(1);
         CountDownLatch finishFirstSend = new CountDownLatch(1);
         CountDownLatch secondSendStarted = new CountDownLatch(1);
