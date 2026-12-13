@@ -164,9 +164,11 @@ public class BrewingLoader extends RecipeLoader {
         // Let the server own timing, fuel, bottle matching and reagent consumption.
         if (isLegacyPotionMix(recipe)) {
             try {
-                Bukkit.getPotionBrewer().addPotionMix(recipe);
-            } catch (RuntimeException e) {
-                throw e;
+                Object brewer = Bukkit.getPotionBrewer();
+                Method addPotionMix = brewer.getClass().getMethod("addPotionMix", recipe.getClass());
+                addPotionMix.invoke(brewer, recipe);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Cannot register legacy potion mix", cause(e));
             }
         } else if (!Bukkit.addRecipe((Recipe) recipe))
             throw new IllegalStateException("Server rejected native brewing recipe");
