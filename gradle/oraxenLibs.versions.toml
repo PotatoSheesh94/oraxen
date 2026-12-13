@@ -36,7 +36,7 @@ mythic-lib-dist = { module = "io.lumine:MythicLib-dist", version = "1.7.1-SNAPSH
 
 # WorldEdit / WorldGuard https://worldedit.enginehub.org/en/latest/api/
 # Repo: https://maven.enginehub.org/repo/
-worldedit-bukkit = { module = "com.sk89q.worldedit:worldedit-bukkit", version = "7.4.7-beta-01" }
+worldedit-bukkit = { module = "com.sk89q.worldedit:worldedit-bukkit", version = "7.4.7-SNAPSHOT" }
 worldguard-bukkit = { module = "com.sk89q.worldguard:worldguard-bukkit", version = "7.0.21" }
 
 # ModelEngine https://git.lumine.io/mythiccraft/model-engine-4/-/wikis/API
