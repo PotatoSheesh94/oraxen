@@ -1,6 +1,5 @@
 package io.th0rgal.oraxen.recipes;
 
-import io.papermc.paper.potion.PotionMix;
 import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.recipes.loaders.BrewingLoader;
 import io.th0rgal.oraxen.recipes.loaders.RecipeLoader;
@@ -9,8 +8,8 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.Recipe;
 import org.bukkit.inventory.RecipeChoice;
-import org.bukkit.potion.PotionBrewer;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
@@ -42,18 +41,16 @@ class RecipeBrewingTest {
     @Test
     void reloadAndClearOnlyRemoveOwnedKeysAndCancellationKeepsLiveRecipes() {
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
-            PotionBrewer brewer = mock(PotionBrewer.class);
-            bukkit.when(Bukkit::getPotionBrewer).thenReturn(brewer);
-            when(brewer.addPotionMix(any())).thenReturn(true);
             List<NamespacedKey> removed = new ArrayList<>();
-            doAnswer(call -> {
+            bukkit.when(() -> Bukkit.addRecipe(any(Recipe.class))).thenReturn(true);
+            bukkit.when(() -> Bukkit.removeRecipe(any(NamespacedKey.class))).thenAnswer(call -> {
                 removed.add(call.getArgument(0));
-                return null;
-            }).when(brewer).removePotionMix(any());
+                return true;
+            });
             try {
                 BrewingLoader.beginReload();
                 BrewingLoader.register(recipe("first"));
-                verify(brewer, never()).addPotionMix(any());
+                bukkit.verify(() -> Bukkit.addRecipe(any(Recipe.class)), never());
                 assertTrue(removed.isEmpty());
                 BrewingLoader.finishReload();
                 BrewingLoader.beginReload();
@@ -66,8 +63,9 @@ class RecipeBrewingTest {
                 BrewingLoader.finishReload();
                 BrewingLoader.clear();
                 assertEquals(List.of(key("first"), key("second")), removed);
-                verify(brewer, times(2)).addPotionMix(any());
-                verify(brewer, never()).resetPotionMixes();
+                bukkit.verify(() -> Bukkit.addRecipe(any(Recipe.class)), times(2));
+                bukkit.verify(() -> Bukkit.removeRecipe(any(NamespacedKey.class)), times(2));
+                bukkit.verify(Bukkit::getPotionBrewer, never());
             } finally {
                 BrewingLoader.clear();
             }
@@ -77,20 +75,17 @@ class RecipeBrewingTest {
     @Test
     void rejectedReloadRestoresPreviousMixesAndRemovesPartiallyAddedMixes() {
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
-            PotionBrewer brewer = mock(PotionBrewer.class);
-            bukkit.when(Bukkit::getPotionBrewer).thenReturn(brewer);
-            when(brewer.addPotionMix(any())).thenReturn(true);
-            Map<NamespacedKey, PotionMix> live = new LinkedHashMap<>();
-            doAnswer(call -> {
-                PotionMix mix = call.getArgument(0);
-                if (mix.getKey().equals(key("rejected"))) throw new IllegalArgumentException("rejected");
-                live.put(mix.getKey(), mix);
+            Map<NamespacedKey, Recipe> live = new LinkedHashMap<>();
+            bukkit.when(() -> Bukkit.addRecipe(any(Recipe.class))).thenAnswer(call -> {
+                Recipe recipe = call.getArgument(0);
+                if (recipe.getKey().equals(key("rejected"))) throw new IllegalArgumentException("rejected");
+                live.put(recipe.getKey(), recipe);
                 return true;
-            }).when(brewer).addPotionMix(any());
-            doAnswer(call -> {
+            });
+            bukkit.when(() -> Bukkit.removeRecipe(any(NamespacedKey.class))).thenAnswer(call -> {
                 live.remove(call.getArgument(0));
-                return null;
-            }).when(brewer).removePotionMix(any());
+                return true;
+            });
             try {
                 BrewingLoader.beginReload();
                 BrewingLoader.register(recipe("original"));
@@ -114,14 +109,16 @@ class RecipeBrewingTest {
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
              MockedStatic<OraxenPlugin> plugins = mockStatic(OraxenPlugin.class)) {
             plugins.when(OraxenPlugin::get).thenReturn(plugin);
-            PotionBrewer brewer = mock(PotionBrewer.class);
-            bukkit.when(Bukkit::getPotionBrewer).thenReturn(brewer);
-            when(brewer.addPotionMix(any())).thenReturn(true);
-            Map<NamespacedKey, PotionMix> live = new LinkedHashMap<>();
-            doAnswer(call -> { live.put(call.<PotionMix>getArgument(0).getKey(), call.getArgument(0)); return true; })
-                    .when(brewer).addPotionMix(any());
-            doAnswer(call -> { live.remove(call.getArgument(0)); return null; })
-                    .when(brewer).removePotionMix(any());
+            Map<NamespacedKey, Recipe> live = new LinkedHashMap<>();
+            bukkit.when(() -> Bukkit.addRecipe(any(Recipe.class))).thenAnswer(call -> {
+                Recipe recipe = call.getArgument(0);
+                live.put(recipe.getKey(), recipe);
+                return true;
+            });
+            bukkit.when(() -> Bukkit.removeRecipe(any(NamespacedKey.class))).thenAnswer(call -> {
+                live.remove(call.getArgument(0));
+                return true;
+            });
             try {
                 BrewingLoader.beginReload();
                 BrewingLoader.register(recipe("edited"));
@@ -144,8 +141,8 @@ class RecipeBrewingTest {
     private static NamespacedKey key(String name) { return new NamespacedKey("oraxen", name); }
 
     private static RecipeBrewing recipe(String name) {
-        return new RecipeBrewing(key(name), PotionMix.createPredicateChoice(item -> item.getType() == Material.POTION),
-                PotionMix.createPredicateChoice(item -> item.getType() == Material.REDSTONE), item(Material.DIAMOND));
+        return new RecipeBrewing(key(name), org.bukkit.inventory.RecipeChoice.exactChoice(item(Material.POTION)),
+                org.bukkit.inventory.RecipeChoice.exactChoice(item(Material.REDSTONE)), item(Material.DIAMOND));
     }
 
     private static ItemStack item(Material material) {
@@ -153,6 +150,7 @@ class RecipeBrewingTest {
         when(item.getType()).thenReturn(material);
         when(item.getAmount()).thenReturn(1);
         when(item.clone()).thenReturn(item);
+        when(item.isEmpty()).thenReturn(false);
         return item;
     }
 }
