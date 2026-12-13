@@ -79,6 +79,7 @@ class RecipeBrewingTest {
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             PotionBrewer brewer = mock(PotionBrewer.class);
             bukkit.when(Bukkit::getPotionBrewer).thenReturn(brewer);
+            when(brewer.addPotionMix(any())).thenReturn(true);
             Map<NamespacedKey, PotionMix> live = new LinkedHashMap<>();
             doAnswer(call -> {
                 PotionMix mix = call.getArgument(0);
@@ -115,6 +116,7 @@ class RecipeBrewingTest {
             plugins.when(OraxenPlugin::get).thenReturn(plugin);
             PotionBrewer brewer = mock(PotionBrewer.class);
             bukkit.when(Bukkit::getPotionBrewer).thenReturn(brewer);
+            when(brewer.addPotionMix(any())).thenReturn(true);
             Map<NamespacedKey, PotionMix> live = new LinkedHashMap<>();
             doAnswer(call -> { live.put(call.<PotionMix>getArgument(0).getKey(), call.getArgument(0)); return true; })
                     .when(brewer).addPotionMix(any());
