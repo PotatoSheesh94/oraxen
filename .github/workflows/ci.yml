@@ -32,8 +32,16 @@ jobs:
       - name: Grant execute permission for Gradle wrapper
         run: chmod +x gradlew
 
-      - name: Compile plugin
-        run: ./gradlew compileJava :nms:java21:compileJava :nms:java25:compileJava --parallel --build-cache
+      - name: Build distributable plugin JAR
+        run: ./gradlew shadowJar --parallel --build-cache
+
+      - name: Upload plugin JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: Oraxen-${{ github.sha }}
+          path: build/libs/oraxen-*.jar
+          if-no-files-found: error
+          retention-days: 14
 
   test:
     name: Run tests
